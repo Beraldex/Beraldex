@@ -11,8 +11,9 @@ namespace FugaLotada.Game
     public sealed class PrototypeApp : MonoBehaviour
     {
         const float Width = 1080f;
-        const float ExitTime = 0.3f, ShakeTime = 0.3f;
+        const float ShakeTime = 0.3f, BoardTop = 690;
         static readonly string[] Arrows = { "↑", "→", "↓", "←" };
+        readonly Stage stage = new Stage();
 
         enum Screens { Menu, Levels, Playing }
 
@@ -26,7 +27,7 @@ namespace FugaLotada.Game
         int messageArg;
         string tutorial;
         GameStatus lastStatus;
-        int exitingCar = -1, shakingCar = -1;
+        int shakingCar = -1;
         float animStart, height;
         GUIStyle label, small, title, button;
 
@@ -43,6 +44,7 @@ namespace FugaLotada.Game
                 : Application.systemLanguage == SystemLanguage.Spanish ? Language.Es
                 : Language.En;
             language = (Language)PlayerPrefs.GetInt("language", (int)device);
+            Sprites.Init();
             sfx = new Sfx(gameObject) { Muted = PlayerPrefs.GetInt("muted", 0) == 1 };
         }
 
@@ -76,7 +78,8 @@ namespace FugaLotada.Game
             lastStatus = game.Status;
             screen = Screens.Playing;
             message = "tap_hint";
-            exitingCar = shakingCar = -1;
+            shakingCar = -1;
+            stage.Reset(game);
             tutorial = levelNumber == 1 ? "tut_1"
                 : levelNumber == 2 ? "tut_2"
                 : levelNumber == 4 ? "tut_horde"
@@ -117,8 +120,11 @@ namespace FugaLotada.Game
         void DrawMenu()
         {
             GUI.Label(new Rect(0, 260, Width, 160), T("title"), title);
+            int[] seats = { 4, 6, 10, 4 };
             for (int i = 0; i < 4; i++)
-                Art.Car(new Rect(150 + i * 210, 480, 120, 240), Art.Colors[i], 0);
+                Sprites.Vehicle(new Rect(150 + i * 210, 480, 120, 240), seats[i], Art.Colors[i], 0);
+            for (int i = 0; i < 6; i++)
+                Sprites.Zombie(new Rect(120 + i * 140, 90 + (i % 2) * 30, 140, 140), i, Time.unscaledTime);
 
             if (GUI.Button(new Rect(240, 850, 600, 160), T("play"), button)) Load(Unlocked);
             if (GUI.Button(new Rect(240, 1040, 600, 130), T("levels"), button)) screen = Screens.Levels;
@@ -166,48 +172,18 @@ namespace FugaLotada.Game
         {
             var level = game.Level;
             if (GUI.Button(new Rect(30, 50, 180, 90), T("menu"), button)) screen = Screens.Menu;
-            GUI.Label(new Rect(230, 60, 300, 70), T("level", levelNumber), label);
-            DrawHorde(new Rect(560, 55, 490, 80));
+            GUI.Label(new Rect(390, 60, 300, 70), T("level", levelNumber), label);
+            stage.DrawHorde(new Rect(30, 155, Width - 60, 135), small,
+                level.HordeLimit == 0 ? T("no_horde") : T("horde", game.Horde, level.HordeLimit));
+            GUI.Label(new Rect(700, 60, 350, 70), T("queue", game.QueueLength - game.Boarded), small);
+            stage.DrawQueue(small);
 
-            GUI.Label(new Rect(0, 150, Width, 60), T("queue", game.QueueLength - game.Boarded), small);
-            for (int i = 0; i < 14 && game.Boarded + i < game.QueueLength; i++)
-                DrawSurvivor(new Rect(36 + i * 72, 215, 66, 90), game.ColorAt(game.Boarded + i),
-                    level.HiddenQueue && i >= 5);
-
-            float slotWidth = (Width - 60) / game.SlotCount;
-            for (int i = 0; i < game.SlotCount; i++)
-            {
-                var rect = new Rect(30 + i * slotWidth + 6, 325, slotWidth - 12, 150);
-                Art.Panel(rect, new Color(1, 1, 1, 0.10f));
-                if (i >= game.Slots.Count) continue;
-                var parked = game.Slots[i];
-                var c = level.Cars[parked.CarId];
-                Art.Car(rect, Art.Colors[c.Color], 0);
-                GUI.Label(rect, $"{Art.Symbols[c.Color]}\n{parked.Filled}/{c.Capacity}", small);
-            }
-
-            GUI.Label(new Rect(30, 485, Width - 60, 90), StatusText(), small);
-            DrawBoard(new Rect(30, 580, Width - 60, height - 580 - 220));
+            GUI.Label(new Rect(30, 605, Width - 60, 80), StatusText(), small);
+            DrawBoard(new Rect(30, BoardTop, Width - 60, height - BoardTop - 220));
+            // Depois do estacionamento, para os carros em movimento passarem por cima.
+            stage.DrawSpots(Width, small, () => sfx.Play(sfx.Board));
             DrawButtons(height - 180);
             if (tutorial != null) DrawTutorial();
-        }
-
-        void DrawHorde(Rect r)
-        {
-            if (game.Level.HordeLimit == 0) { GUI.Label(r, T("no_horde"), small); return; }
-            float danger = Mathf.Clamp01((float)game.Horde / game.Level.HordeLimit);
-            Art.Panel(r, new Color(1, 1, 1, 0.12f));
-            if (danger > 0)
-                Art.Panel(new Rect(r.x, r.y, r.width * danger, r.height), new Color(0.45f, 0.7f, 0.2f, 0.9f));
-            GUI.Label(r, T("horde", game.Horde, game.Level.HordeLimit), small);
-        }
-
-        void DrawSurvivor(Rect r, int color, bool hidden)
-        {
-            var shirt = hidden ? Color.gray : Art.Colors[color];
-            Art.Dot(new Rect(r.x + 17, r.y, 32, 32), new Color(1f, 0.85f, 0.7f));
-            Art.Panel(new Rect(r.x + 6, r.y + 30, r.width - 12, r.height - 30), shirt);
-            GUI.Label(new Rect(r.x, r.y + 30, r.width, r.height - 30), hidden ? "?" : Art.Symbols[color], small);
         }
 
         string StatusText()
@@ -232,31 +208,16 @@ namespace FugaLotada.Game
             float elapsed = Time.unscaledTime - animStart;
             foreach (var c in level.Cars)
             {
-                bool exiting = c.Id == exitingCar && elapsed < ExitTime;
-                if (game.HasLeft(c.Id) && !exiting) continue;
+                if (game.HasLeft(c.Id)) continue;
 
-                float minX = float.MaxValue, minY = float.MaxValue, maxX = 0, maxY = 0;
-                foreach (var p in c.Cells())
-                {
-                    minX = Mathf.Min(minX, p.X); minY = Mathf.Min(minY, p.Y);
-                    maxX = Mathf.Max(maxX, p.X); maxY = Mathf.Max(maxY, p.Y);
-                }
-                var rect = new Rect(x0 + minX * cell + 4, area.y + minY * cell + 4,
-                    (maxX - minX + 1) * cell - 8, (maxY - minY + 1) * cell - 8);
-
-                if (exiting)
-                {
-                    float travel = elapsed / ExitTime * cell * level.Height;
-                    int d = (int)c.Facing;
-                    rect.x += d == 1 ? travel : d == 3 ? -travel : 0;
-                    rect.y += d == 2 ? travel : d == 0 ? -travel : 0;
-                }
-                else if (c.Id == shakingCar && elapsed < ShakeTime)
+                var rect = CarRect(c, x0, area.y, cell);
+                if (c.Id == shakingCar && elapsed < ShakeTime)
                     rect.x += Mathf.Sin(elapsed * 70) * 8;
 
-                Art.Car(rect, Art.Colors[c.Color], (int)c.Facing);
-                GUI.Label(rect, $"{Arrows[(int)c.Facing]}{Art.Symbols[c.Color]}\n{c.Capacity}", small);
-                if (exiting) continue;
+                Sprites.Vehicle(rect, c.Capacity, Art.Colors[c.Color], (int)c.Facing * 90);
+                var tag = new Rect(rect.x + rect.width / 2 - 45, rect.y + rect.height / 2 - 30, 90, 60);
+                Art.Panel(tag, new Color(0, 0, 0, 0.55f));
+                GUI.Label(tag, Arrows[(int)c.Facing] + Art.Symbols[c.Color] + c.Capacity, small);
 
                 var corner = new Rect(rect.xMax - 64, rect.yMax - 64, 60, 60);
                 if (game.IsLocked(c.Id))
@@ -266,8 +227,10 @@ namespace FugaLotada.Game
                 }
                 else if (game.HasZombie(c.Id))
                 {
-                    Art.Dot(corner, new Color(0.3f, 0.55f, 0.15f));
-                    GUI.Label(corner, "Z" + (c.ZombieUntil - game.CarsLeft), small);
+                    Sprites.Zombie(new Rect(rect.xMax - 100, rect.yMax - 105, 110, 110), c.Id, Time.unscaledTime);
+                    Art.Dot(new Rect(rect.xMax - 40, rect.yMax - 40, 44, 44), new Color(0, 0, 0, 0.75f));
+                    GUI.Label(new Rect(rect.xMax - 40, rect.yMax - 40, 44, 44),
+                        (c.ZombieUntil - game.CarsLeft).ToString(), small);
                 }
                 if (HoldsKey(c.Id))
                 {
@@ -277,8 +240,20 @@ namespace FugaLotada.Game
                 }
 
                 // Botão invisível sobre o desenho do carro.
-                if (tutorial == null && GUI.Button(rect, GUIContent.none, GUIStyle.none)) Tap(c);
+                if (tutorial == null && GUI.Button(rect, GUIContent.none, GUIStyle.none)) Tap(c, rect);
             }
+        }
+
+        static Rect CarRect(Car car, float x0, float y0, float cell)
+        {
+            float minX = float.MaxValue, minY = float.MaxValue, maxX = 0, maxY = 0;
+            foreach (var p in car.Cells())
+            {
+                minX = Mathf.Min(minX, p.X); minY = Mathf.Min(minY, p.Y);
+                maxX = Mathf.Max(maxX, p.X); maxY = Mathf.Max(maxY, p.Y);
+            }
+            return new Rect(x0 + minX * cell + 4, y0 + minY * cell + 4,
+                (maxX - minX + 1) * cell - 8, (maxY - minY + 1) * cell - 8);
         }
 
         bool HoldsKey(int carId)
@@ -302,9 +277,8 @@ namespace FugaLotada.Game
             GUI.Label(new Rect(icon.x + 24, icon.y + 20, 44, 44), number.ToString(), small);
         }
 
-        void Tap(Car car)
+        void Tap(Car car, Rect rect)
         {
-            int before = game.Boarded;
             var result = game.Tap(car.Id);
             if (result == TapResult.Ignored) return;
 
@@ -315,10 +289,9 @@ namespace FugaLotada.Game
                 : "tap_hint";
             messageArg = car.ZombieUntil - game.CarsLeft;
             animStart = Time.unscaledTime;
-            exitingCar = result == TapResult.Moved ? car.Id : -1;
+            if (result == TapResult.Moved) stage.Animate(car.Id, rect, (int)car.Facing * 90);
             shakingCar = result == TapResult.Moved ? -1 : car.Id;
             sfx.Play(result == TapResult.Moved ? sfx.Engine : sfx.Honk);
-            if (game.Boarded > before) sfx.Play(sfx.Board);
         }
 
         void DrawButtons(float y)
@@ -334,10 +307,11 @@ namespace FugaLotada.Game
                 return;
             }
 
-            Help(new Rect(30, y, 250, 120), "undo", game.CanUndo, () => game.Undo());
+            Help(new Rect(30, y, 250, 120), "undo", game.CanUndo, () => { game.Undo(); stage.Reset(game); });
             Help(new Rect(285, y, 250, 120), "extra", !game.ExtraSlotUsed, () => game.AddExtraSlot());
             Help(new Rect(540, y, 250, 120), "call", !game.CallUsed && game.Slots.Count > 0
-                && game.Status != GameStatus.LostHorde, () => game.CallSurvivors());
+                && game.Status != GameStatus.LostHorde,
+                () => { if (game.CallSurvivors()) stage.Animate(-1, default, 0); });
             if (GUI.Button(new Rect(795, y, 255, 120), T("restart"), button)) Load(levelNumber);
         }
 

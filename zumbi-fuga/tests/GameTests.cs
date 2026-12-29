@@ -109,6 +109,17 @@ public class GameTests
     }
 
     [Fact]
+    public void EventsDescribeTheLastMove()
+    {
+        var game = new GameState(Small(5, Line(1, 0)));
+        game.Tap(1);
+        Assert.Equal(new[] { 1, 1, 1, 1 }, game.LastBoardings);
+        Assert.Equal(new[] { 1 }, game.LastDepartures);
+        game.Undo();
+        Assert.Empty(game.LastBoardings);
+    }
+
+    [Fact]
     public void EveryLevelIsValidAndWinnable()
     {
         for (int n = 1; n <= LevelGenerator.LevelCount; n++)

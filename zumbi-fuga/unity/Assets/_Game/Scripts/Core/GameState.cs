@@ -29,6 +29,11 @@ namespace FugaLotada.Core
         public bool CanUndo => history.Count > 0;
         public bool ExtraSlotUsed => SlotCount > BaseSlots;
         public bool CallUsed { get; private set; }
+
+        /// <summary>Acontecimentos da última jogada, para as animações: carro de cada embarque, em ordem.</summary>
+        public readonly List<int> LastBoardings = new List<int>();
+        /// <summary>Carros que lotaram e partiram na última jogada.</summary>
+        public readonly List<int> LastDepartures = new List<int>();
         public int QueueLength => queue.Count;
         public int ColorAt(int index) => queue[index];
         public int CarsLeft { get; private set; }
@@ -78,6 +83,7 @@ namespace FugaLotada.Core
 
         public TapResult Tap(int carId)
         {
+            ClearEvents();
             if (Status != GameStatus.Playing || left[carId]) return TapResult.Ignored;
 
             if (IsLocked(carId)) return TapResult.Locked;
@@ -114,9 +120,14 @@ namespace FugaLotada.Core
                 var p2 = slots[i];
                 p2.Filled++;
                 Boarded++;
+                LastBoardings.Add(p2.CarId);
                 if (p2.CarId == arrived) arrivedGotSomeone = true;
 
-                if (p2.Filled == Level.Cars[p2.CarId].Capacity) slots.RemoveAt(i);
+                if (p2.Filled == Level.Cars[p2.CarId].Capacity)
+                {
+                    slots.RemoveAt(i);
+                    LastDepartures.Add(p2.CarId);
+                }
                 else slots[i] = p2;
             }
             return !arrivedGotSomeone;
@@ -131,6 +142,7 @@ namespace FugaLotada.Core
             if (CallUsed || slots.Count == 0 || status == GameStatus.Won || status == GameStatus.LostHorde)
                 return false;
 
+            ClearEvents();
             Save();
             CallUsed = true;
             foreach (var parked in slots)
@@ -143,7 +155,9 @@ namespace FugaLotada.Core
                     queue.RemoveAt(i);
                     queue.Insert(Boarded, car.Color);
                     Boarded++;
+                    LastBoardings.Add(car.Id);
                 }
+                LastDepartures.Add(car.Id);
             }
             // A fila sempre tem gente suficiente, então todos os carros lotam e partem.
             slots.Clear();
@@ -155,6 +169,7 @@ namespace FugaLotada.Core
         {
             if (history.Count == 0) return false;
             var s = history.Pop();
+            ClearEvents();
             s.Left.CopyTo(left, 0);
             CarsLeft = s.CarsLeft;
             queue.Clear();
@@ -171,6 +186,12 @@ namespace FugaLotada.Core
             if (ExtraSlotUsed || Status == GameStatus.Won) return false;
             SlotCount++;
             return true;
+        }
+
+        void ClearEvents()
+        {
+            LastBoardings.Clear();
+            LastDepartures.Clear();
         }
 
         void Save() => history.Push(new Snapshot

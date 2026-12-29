@@ -26,6 +26,7 @@ dotnet test tests
 ```
 
 ## O que o protótipo tem e o que falta
-- Tem: menu, 40 fases sempre vencíveis, estrelas, tutorial, 3 obstáculos, 3 ajudas, carros desenhados,
-  animações simples, sons sintetizados, anúncio simulado, progresso salvo e 3 idiomas.
-- Falta: arte e som definitivos, SDK de anúncios, compra, ícone, telas de loja e build para Android e iPhone.
+- Tem: menu, 40 fases sempre vencíveis, estrelas, tutorial, 3 obstáculos, 3 ajudas, 3 veículos, 3 zumbis e
+  4 sobreviventes desenhados, animações, sons sintetizados, anúncio simulado, progresso salvo e 3 idiomas.
+- Os desenhos saem de `arte/gerar.js`; edite e rode `node arte/gerar.js` para mudá-los.
+- Falta: som e música definitivos, SDK de anúncios, compra, ícone, telas de loja e build para Android e iPhone.
