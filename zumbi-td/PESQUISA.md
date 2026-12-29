@@ -1,64 +1,105 @@
-# Pesquisa de mercado: o que os melhores tower defense fazem
+# Pesquisa de mercado: tower defense na Steam e na Play Store
 
-> **Versão preliminar (29/12/2026).** A Steam e a Play Store estavam bloqueadas na rede de trabalho.
-> As notas e comentários abaixo vêm de resultados de busca (agregadores, fóruns, Metacritic, lojas de apps),
-> são uma amostra pequena e não uma análise estatística. Falta conferir nas páginas oficiais.
+Coleta em 29/12/2026, direto das duas lojas.
 
-## 1. Referências
+**Alcance da amostra:** 12 jogos da Steam e 13 da Play Store, escolhidos entre os mais conhecidos e os que
+apareceram na busca; não é um ranking do catálogo inteiro. Foram baixados até 40 avaliações positivas e 40
+negativas por jogo e idioma (inglês e português) na Steam, e até 100 comentários por idioma na Play Store.
+A leitura foi dos trechos mais votados, não de todos os comentários.
 
-| Jogo | Recepção aproximada | O que copiar (a ideia) | O que evitar |
-|---|---|---|---|
-| Kingdom Rush | ~96–97% positivas na Steam | Caminho fixo, leitura clara, heróis, fácil de aprender | Desequilíbrio entre torres e heróis nas sequências |
-| Bloons TD 6 | ~97% na Steam, ~4,8 no Google Play | Muitas melhorias, modos, atualizações, cooperativo | Desbloqueio demorado, falhas no cooperativo |
-| Plants vs. Zombies | ~97% na Steam, 87 no Metacritic | Humor, personalidade, zumbis reconhecíveis, minijogos | Fácil demais na primeira partida, campanha curta |
-| Thronefall | ~95% na Steam | Simplicidade, fases bem desenhadas, acabamento | (poucas críticas encontradas) |
-| Emberward | ~96–97% na Steam | Montar o labirinto com peças | Repetição após algumas horas |
-| They Are Billions | notas divergentes (62% a 85%) | Tensão da horda gigante | Um erro perde horas; salvamento ruim |
+## 1. Notas
 
-## 2. O que os jogadores elogiam
-- Entender rápido e ter profundidade depois.
-- Variedade de torres, melhorias, mapas e modos.
-- Arte com personalidade e acabamento.
-- Jogo pago sem microtransações (elogio à versão Steam do Kingdom Rush).
+### Steam (avaliações positivas, todos os idiomas)
 
-## 3. O que os jogadores reclamam
-- Anúncios forçados, energia e pagar para vencer (principalmente no celular).
-- Repetição e pouco conteúdo no fim do jogo.
-- Grind para liberar torres.
-- Torres ou heróis inúteis e outros fortes demais.
-- Perder muito progresso por um único erro.
-- Propaganda que não mostra o jogo real.
-
-## 4. Proposta: o que construir
-Não existe um "melhor tower defense" comprovável. O que dá para fazer é juntar o que mais agrada e
-evitar o que mais irrita, em um tamanho que caiba no projeto.
-
-**Última Barricada:** tower defense de zumbis para PC, pago uma vez.
-
-| Decisão | Inspiração | Entra em |
+| Jogo | Positivas | Avaliações |
 |---|---|---|
-| Caminho fixo e informações claras | Kingdom Rush | Protótipo |
-| Tom cartunesco com humor (a confirmar) | Plants vs. Zombies | Protótipo |
-| Reiniciar a onda perdida, sem refazer a partida | resposta a They Are Billions | Protótipo |
-| Sem anúncios, energia ou compras | reclamações do celular | Sempre |
-| Todas as torres liberadas jogando pouco | resposta ao grind | Versão completa |
-| Cada torre melhora em 2 caminhos diferentes | Bloons TD 6 | Versão completa |
-| Um herói sobrevivente controlável | Kingdom Rush | Versão completa |
-| Medidor de barulho | ideia própria | Versão completa |
-| Modo infinito | resposta à falta de conteúdo | Versão completa |
+| Plants vs. Zombies GOTY Edition | 97,7% | 158.565 |
+| Bloons TD 6 | 97,2% | 404.061 |
+| Kingdom Rush  - Tower Defense | 97,2% | 20.727 |
+| Emberward | 96,6% | 4.878 |
+| Defense Grid: The Awakening | 96,0% | 5.421 |
+| Thronefall | 95,9% | 24.407 |
+| Mindustry | 95,8% | 29.420 |
+| Kingdom Rush 5: Alliance TD | 87,9% | 12.343 |
+| Orcs Must Die! 3 | 85,8% | 15.041 |
+| They Are Billions | 85,1% | 51.870 |
+| Rogue Tower | 82,5% | 5.968 |
+| Kingdom Rush 6: Genesis TD | 81,5% | 7.399 |
 
-Copiamos mecânicas e boas práticas; nomes, arte, fases e personagens precisam ser originais.
+### Google Play
+
+| Jogo | Nota | Notas recebidas | Preço | Anúncios | Compras no app |
+|---|---|---|---|---|---|
+| Kingdom Rush Origins TD | 4,82 | 166.392 | pago | sim | sim |
+| Kingdom Rush Frontiers TD | 4,80 | 196.711 | pago | sim | sim |
+| Wild Castle: Tower Defense TD | 4,79 | 602.264 | grátis | sim | sim |
+| Bloons TD 6 | 4,77 | 403.315 | pago | não | sim |
+| Kingdom Rush Tower Defense TD | 4,71 | 854.999 | grátis | sim | sim |
+| Infinitode 2 - Tower Defense | 4,66 | 110.241 | grátis | sim | sim |
+| Kingdom Rush 6: Genesis TD | 4,65 | 8.456 | pago | não | sim |
+| Hold the Dead: Zombie TD | 4,59 | 4.982 | grátis | sim | não |
+| Mindustry | 4,48 | 140.041 | grátis | não | não |
+| Zombie Defense | 4,41 | 283.391 | grátis | sim | sim |
+| Zombie Towers: Tower Defense | 4,36 | 40.146 | grátis | sim | sim |
+| Rush Royale: Tower Defense TD | 4,28 | 775.475 | grátis | sim | sim |
+| Plants vs. Zombies™ | 3,62 | 5.672.859 | grátis | sim | sim |
+
+## 2. O que os jogadores elogiam (copiar a ideia)
+
+| Ponto | Onde aparece |
+|---|---|
+| Fácil de aprender, profundo para dominar | Bloons TD 6, Kingdom Rush |
+| Arte com personalidade, humor, falas das torres | Kingdom Rush, Bloons, Plants vs. Zombies |
+| Muito conteúdo e rejogabilidade | Bloons TD 6, Defense Grid, Emberward |
+| Liberdade para montar o labirinto | Emberward, Defense Grid |
+| Pago sem anúncios nem pegadinhas | Plants vs. Zombies (versão de PC), Thronefall |
+
+## 3. O que os jogadores reclamam (evitar)
+
+| Problema | Onde aparece |
+|---|---|
+| Dificuldade que vira um muro depois das primeiras fases | Kingdom Rush, KR 6, Defense Grid |
+| Só existe uma solução por fase | Kingdom Rush, KR 6, Thronefall |
+| Torres ou heróis inúteis | Kingdom Rush 5, Emberward |
+| Conteúdo extra cobrado à parte em jogo pago | Kingdom Rush (celular e KR 5), Bloons TD 6 |
+| Perder progresso ou não poder salvar | They Are Billions, Rogue Tower, Mindustry |
+| Repetitivo depois de algumas horas | Thronefall, Emberward, Rogue Tower |
+| Posições fixas de construção limitam a estratégia | Thronefall |
+| Anúncios obrigatórios e pagar para vencer | Plants vs. Zombies (celular), Rush Royale, jogos de zumbi mobile |
+| Travamentos, tela piscando, interface pequena, controles ruins | PvZ no Windows 11, Rogue Tower, Mindustry |
+
+O Plants vs. Zombies é o exemplo mais claro: **97,7% positivas na Steam e 3,62 na Play Store**. Entre os
+comentários baixos amostrados na Play Store (nota 1 a 3), a maioria cita anúncios. A versão de celular tem
+anúncios e compras, e também recebe queixas de travamento e progresso perdido.
+
+## 4. Qual tower defense construir
+
+Nenhum dado aponta um "melhor de todos". A recomendação é um jogo que junte os elogios e evite as queixas:
+
+**Última Barricada:** tower defense cartunesco de zumbis para PC, pago uma vez, com todo o conteúdo incluído.
+
+### No protótipo
+1. **Caminho fixo com barricadas:** o jogador coloca poucas barricadas que desviam os zumbis. Traz a
+   liberdade elogiada no Emberward sem exigir um labirinto inteiro. Exige pathfinding (muda a arquitetura).
+2. **Mais lotes do que sucata,** para permitir várias soluções.
+3. **Reiniciar apenas a onda perdida** e salvar automaticamente entre ondas.
+4. **Três torres, todas úteis,** cada uma melhor contra um tipo de zumbi.
+5. **Acelerar o jogo** (já previsto), interface grande e teclas configuráveis.
+
+### Na versão completa
+- Dificuldades Fácil, Normal e Difícil, testadas fase a fase.
+- Venda de torres com devolução total entre ondas, para testar estratégias.
+- Dois caminhos de melhoria por torre.
+- Falas e personalidade para torres e sobreviventes.
+- Medidor de barulho e modo infinito com variações, contra a repetição.
+- Português e inglês desde o lançamento.
+
+### Deixar de fora
+Anúncios, energia, moeda paga, heróis vendidos à parte e multiplayer.
+
+**Riscos:** Plants vs. Zombies é a referência direta em zumbis, então o nosso precisa parecer diferente
+(barricadas e barulho). Copiamos mecânicas e boas práticas; nomes, arte, fases e personagens são originais.
 
 ## 5. Fontes
-- https://towersdefense.org/articles/best-tower-defense-games-steam
-- https://steambase.io/games/best-tower-defense-steam-games
-- https://peabody.kids/blog/best-tower-defense-games
-- https://steamcommunity.com/app/246420/reviews/?browsefilter=toprated
-- https://vaporlens.app/app/1367550/kingdom_rush_vengeance_tower_defense
-- https://www.metacritic.com/game/bloons-td-6/user-reviews/
-- https://www.metacritic.com/game/plants-vs-zombies/
-- https://steamcommunity.com/app/2459550/reviews/
-- https://store.steampowered.com/app/2239150/Thronefall/ (via resultado de busca)
-- https://www.metacritic.com/game/they-are-billions/user-reviews/?platform=pc
-- https://steamcommunity.com/app/644930/discussions/0/3003304160977373081/
-- https://apps.apple.com/gb/app/raid-rush-tower-defense-td/id1662335371?see-all=reviews&platform=ipad
+- Steam: `https://store.steampowered.com/app/<id>` e suas avaliações. Ids: Kingdom Rush  - Tower Defense 246420, Kingdom Rush 5: Alliance TD 2849080, Kingdom Rush 6: Genesis TD 4259190, Bloons TD 6 960090, Plants vs. Zombies GOTY Edition 3590, Defense Grid: The Awakening 18500, Thronefall 2239150, Emberward 2459550, They Are Billions 644930, Mindustry 1127400, Rogue Tower 1843760, Orcs Must Die! 3 1522820.
+- Google Play: `https://play.google.com/store/apps/details?id=<pacote>`. Pacotes: com.ninjakiwi.bloonstd6, com.ironhidegames.android.kingdomrush, com.ironhidegames.android.kingdomrushfrontiers, com.ironhidegames.android.kingdomrushorigins, com.ironhidegames.android.kingdomrush6.genesis, com.ea.game.pvzfree_row, com.prineside.tdi2, io.anuke.mindustry, com.my.defense, com.edenap.z2, com.HomeNetGames.ZombieDefense, deadwall.zombie.tower.defense.survival.td, com.wildsky.wildcastle.
