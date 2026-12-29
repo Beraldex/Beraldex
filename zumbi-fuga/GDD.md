@@ -17,8 +17,11 @@ ordem certa para que cada grupo embarque e fuja.
 - **Derrota:** vagas cheias sem ninguém poder embarcar, ou a horda chega.
 
 ## 3. Zumbis
-A horda avança **um passo a cada carro escolhido**, não pelo relógio. O jogador pensa com calma, mas cada
-escolha errada custa. As primeiras fases não têm horda.
+A horda avança **com o barulho**, não pelo relógio:
+- tocar num carro bloqueado (buzina);
+- levar à vaga um carro em que ninguém entra de imediato (motor esperando).
+
+O jogador pensa com calma, mas cada erro custa. As três primeiras fases não têm horda.
 
 Obstáculos, um de cada vez: zumbi parado bloqueando um carro, carro trancado com chave em outro carro,
 sobrevivente com cor escondida, barricada.
@@ -39,13 +42,10 @@ Cada cor tem também um símbolo, para daltônicos.
 Cartunesco, sem sangue, para manter a classificação etária baixa. Buzina, motor, gemidos e comemoração.
 
 ## 8. Idiomas (decidido)
-Inglês, português do Brasil e chinês simplificado (proposta), desde o primeiro lançamento.
-- Unity Localization: nenhum texto fixo no código ou nas imagens.
-- Idioma segue o do aparelho, com troca nas opções; inglês como padrão.
-- TextMesh Pro com fonte que cubra chinês, com licença verificada.
+Inglês, português do Brasil e espanhol (latino-americano, proposta), desde o primeiro lançamento.
+- Nenhum texto fixo nas telas ou nas imagens. O protótipo usa uma tabela própria (`Texts.cs`); depois, Unity Localization.
+- Idioma segue o do aparelho, com troca na tela; inglês como padrão.
 - Nome, descrição e capturas da loja nos três idiomas.
-- Revisão do chinês por falante nativo antes de publicar.
-- Lançar na China continental fica fora do escopo: jogos exigem licença do governo e o Google Play não opera lá.
 
 ## 9. Técnica
 - Unity 6 LTS, 2D (proposta).

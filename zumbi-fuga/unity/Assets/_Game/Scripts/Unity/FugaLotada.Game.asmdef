@@ -1,0 +1,4 @@
+{
+    "name": "FugaLotada.Game",
+    "references": ["FugaLotada.Core"]
+}
