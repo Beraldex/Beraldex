@@ -10,7 +10,7 @@ ordem certa para que cada grupo embarque e fuja.
 ## 2. Regras
 - O estacionamento é uma grade; cada carro aponta para uma direção.
 - Tocar num carro com a saída livre o leva a uma vaga de embarque. Com a saída bloqueada, ele só buzina.
-- Há **4 vagas de embarque** (proposta).
+- Há **4 vagas de embarque**.
 - Os sobreviventes formam uma fila colorida. O primeiro entra num carro da sua cor que esteja na vaga.
 - Carro cheio vai embora e libera a vaga. Capacidades: 4, 6 ou 10 lugares.
 - **Vitória:** todos embarcam.
@@ -27,7 +27,8 @@ Obstáculos, um de cada vez: zumbi parado bloqueando um carro, carro trancado co
 sobrevivente com cor escondida, barricada.
 
 ## 4. Ajudas
-Desfazer, vaga extra e embaralhar a fila. Toda fase precisa ser vencível sem elas.
+Desfazer, vaga extra e chamar a fila (traz quem falta para lotar os carros nas vagas; substitui
+o embaralhar, que poderia deixar uma fase sem solução). Toda fase precisa ser vencível sem elas.
 
 ## 5. Dinheiro (decidido)
 Jogo grátis, com anúncio **somente por escolha** (em troca de uma ajuda) e compra única de um pacote de ajudas.

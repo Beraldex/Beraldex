@@ -9,6 +9,8 @@ namespace FugaLotada.Core
         public int[] Queue;
         /// <summary>A horda chega ao atingir este valor. 0 = fase sem horda.</summary>
         public int HordeLimit;
+        /// <summary>Só os primeiros da fila mostram a cor.</summary>
+        public bool HiddenQueue;
         /// <summary>Uma ordem de toques que vence a fase.</summary>
         public int[] Solution;
     }

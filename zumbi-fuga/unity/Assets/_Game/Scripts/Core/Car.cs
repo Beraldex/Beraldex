@@ -18,6 +18,10 @@ namespace FugaLotada.Core
         public int Length;
         public Cell Head;
         public Direction Facing;
+        /// <summary>Carro que precisa sair antes (tem a chave). -1 = destrancado.</summary>
+        public int KeyCarId = -1;
+        /// <summary>Um zumbi segura o carro até este número de carros terem saído.</summary>
+        public int ZombieUntil;
 
         static readonly int[] Dx = { 0, 1, 0, -1 };
         static readonly int[] Dy = { -1, 0, 1, 0 };

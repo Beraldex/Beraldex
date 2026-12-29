@@ -13,11 +13,19 @@ Quebra-cabeça de estacionamento com zumbis. Planejamento em [GDD.md](GDD.md).
 Toque nos carros com a saída livre (a seta mostra a direção). Cada sobrevivente da fila entra num carro da
 mesma cor. Carro bloqueado ou esperando vazio faz barulho e aproxima a horda.
 
+| A partir da fase | Novidade |
+|---|---|
+| 4 | Horda |
+| 6 | Cores escondidas na fila (em algumas fases) |
+| 9 | Carro trancado, que só sai depois do carro com a chave |
+| 12 | Zumbi segurando um carro |
+
 ## Testes das regras (sem Unity, precisa do .NET 8)
 ```
 dotnet test tests
 ```
 
 ## O que o protótipo tem e o que falta
-- Tem: 20 fases geradas e sempre vencíveis, 4 vagas, horda, desfazer, vaga extra, progresso salvo e 3 idiomas.
-- Falta: arte, som, animações, tutorial, obstáculos, embaralhar a fila, anúncios e compra.
+- Tem: menu, 40 fases sempre vencíveis, estrelas, tutorial, 3 obstáculos, 3 ajudas, carros desenhados,
+  animações simples, sons sintetizados, anúncio simulado, progresso salvo e 3 idiomas.
+- Falta: arte e som definitivos, SDK de anúncios, compra, ícone, telas de loja e build para Android e iPhone.

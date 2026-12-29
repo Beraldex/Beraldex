@@ -10,7 +10,8 @@ namespace FugaLotada.Core
     /// </summary>
     public static class LevelGenerator
     {
-        public const int LevelCount = 20;
+        public const int LevelCount = 40;
+        public const int HiddenFrom = 6, LockFrom = 9, ZombieFrom = 12;
         const int HordeMargin = 3;
 
         public static Level Generate(int number)
@@ -34,6 +35,8 @@ namespace FugaLotada.Core
                     Solution = Enumerable.Range(0, placed.Count).Reverse().ToArray()
                 };
                 level.Queue = BuildQueue(rng, level, parkEarly);
+                level.HiddenQueue = number == HiddenFrom || (number > HiddenFrom && number % 3 == 0);
+                AddObstacles(rng, level);
 
                 var replay = new GameState(level);
                 foreach (var id in level.Solution) replay.Tap(id);
@@ -43,6 +46,27 @@ namespace FugaLotada.Core
                 return level;
             }
             throw new InvalidOperationException("Não foi possível gerar a fase " + number);
+        }
+
+        /// <summary>Obstáculos que respeitam a ordem da solução, então a fase continua vencível.</summary>
+        static void AddObstacles(Random rng, Level level)
+        {
+            var order = level.Solution;
+            var used = new HashSet<int>();
+
+            if (level.Number >= LockFrom)
+                for (int n = 0; n < 1 + (level.Number - LockFrom) / 10; n++)
+                {
+                    int p = 1 + rng.Next(order.Length - 1);
+                    if (used.Add(order[p])) level.Cars[order[p]].KeyCarId = order[rng.Next(p)];
+                }
+
+            if (level.Number >= ZombieFrom)
+                for (int n = 0; n < 1 + (level.Number - ZombieFrom) / 10; n++)
+                {
+                    int p = 2 + rng.Next(order.Length - 2);
+                    if (used.Add(order[p])) level.Cars[order[p]].ZombieUntil = 1 + rng.Next(p);
+                }
         }
 
         static List<Car> PlaceCars(Random rng, int width, int height, int count, int colors)

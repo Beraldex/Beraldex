@@ -69,6 +69,46 @@ public class GameTests
     }
 
     [Fact]
+    public void LockedCarWaitsForKey()
+    {
+        var level = Small(5, Line(1, 0));
+        level.Cars[0].KeyCarId = 1;
+        var game = new GameState(level);
+        Assert.Equal(TapResult.Locked, game.Tap(0));
+        Assert.Equal(0, game.Horde);
+        game.Tap(1);
+        Assert.False(game.IsLocked(0));
+        Assert.Equal(TapResult.Moved, game.Tap(0));
+    }
+
+    [Fact]
+    public void ZombieLetsGoAfterOtherCarsLeave()
+    {
+        var level = Small(5, Line(1, 0));
+        level.Cars[0].ZombieUntil = 1;
+        var game = new GameState(level);
+        Assert.Equal(TapResult.Zombie, game.Tap(0));
+        game.Tap(1);
+        Assert.False(game.HasZombie(0));
+    }
+
+    [Fact]
+    public void CallFillsParkedCarsAndCanBeUndone()
+    {
+        var game = new GameState(Small(5, Line(0, 1)));
+        game.Tap(1);
+        Assert.True(game.CallSurvivors());
+        Assert.Empty(game.Slots);
+        Assert.Equal(4, game.Boarded);
+        Assert.False(game.CallSurvivors());
+        Assert.True(game.Undo());
+        Assert.Single(game.Slots);
+        Assert.Equal(0, game.Boarded);
+        Assert.Equal(0, game.ColorAt(0));
+        Assert.True(game.CallUsed);
+    }
+
+    [Fact]
     public void EveryLevelIsValidAndWinnable()
     {
         for (int n = 1; n <= LevelGenerator.LevelCount; n++)
@@ -83,6 +123,7 @@ public class GameTests
             var game = new GameState(level);
             foreach (var id in level.Solution) Assert.Equal(TapResult.Moved, game.Tap(id));
             Assert.Equal(GameStatus.Won, game.Status);
+            Assert.Equal(3, game.Stars);
         }
     }
 

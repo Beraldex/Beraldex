@@ -1,8 +1,9 @@
+using System;
 using System.Collections.Generic;
 
 namespace FugaLotada.Core
 {
-    public enum TapResult { Ignored, Moved, Blocked, NoSlot }
+    public enum TapResult { Ignored, Moved, Blocked, NoSlot, Locked, Zombie }
     public enum GameStatus { Playing, Won, LostJam, LostHorde }
 
     public struct Parked
@@ -16,6 +17,7 @@ namespace FugaLotada.Core
         public const int BaseSlots = 4;
 
         public readonly Level Level;
+        readonly List<int> queue;
         readonly bool[] left;                 // carros que já saíram do estacionamento
         readonly List<Parked> slots = new List<Parked>();
         readonly Stack<Snapshot> history = new Stack<Snapshot>();
@@ -26,18 +28,34 @@ namespace FugaLotada.Core
         public IReadOnlyList<Parked> Slots => slots;
         public bool CanUndo => history.Count > 0;
         public bool ExtraSlotUsed => SlotCount > BaseSlots;
+        public bool CallUsed { get; private set; }
+        public int QueueLength => queue.Count;
+        public int ColorAt(int index) => queue[index];
+        public int CarsLeft { get; private set; }
+
+        /// <summary>De 1 a 3, conforme a folga em relação à horda.</summary>
+        public int Stars => Level.HordeLimit == 0 ? 3 : Math.Max(1, Math.Min(3, Level.HordeLimit - Horde));
+
+        public bool IsLocked(int carId)
+        {
+            int key = Level.Cars[carId].KeyCarId;
+            return key >= 0 && !left[key];
+        }
+
+        public bool HasZombie(int carId) => CarsLeft < Level.Cars[carId].ZombieUntil;
 
         public GameState(Level level)
         {
             Level = level;
             left = new bool[level.Cars.Length];
+            queue = new List<int>(level.Queue);
         }
 
         public GameStatus Status
         {
             get
             {
-                if (Boarded == Level.Queue.Length) return GameStatus.Won;
+                if (Boarded == queue.Count) return GameStatus.Won;
                 if (Level.HordeLimit > 0 && Horde >= Level.HordeLimit) return GameStatus.LostHorde;
                 // Quem podia embarcar já embarcou, então vagas cheias significam travamento.
                 return slots.Count >= SlotCount ? GameStatus.LostJam : GameStatus.Playing;
@@ -62,6 +80,9 @@ namespace FugaLotada.Core
         {
             if (Status != GameStatus.Playing || left[carId]) return TapResult.Ignored;
 
+            if (IsLocked(carId)) return TapResult.Locked;
+            if (HasZombie(carId)) return TapResult.Zombie;
+
             if (!IsExitClear(carId))
             {
                 Save();
@@ -72,6 +93,7 @@ namespace FugaLotada.Core
 
             Save();
             left[carId] = true;
+            CarsLeft++;
             slots.Add(new Parked { CarId = carId });
             bool waited = Board(carId);
             // Motor ligado esperando passageiro também atrai zumbis.
@@ -83,9 +105,9 @@ namespace FugaLotada.Core
         bool Board(int arrived)
         {
             bool arrivedGotSomeone = false;
-            while (Boarded < Level.Queue.Length)
+            while (Boarded < queue.Count)
             {
-                int color = Level.Queue[Boarded];
+                int color = queue[Boarded];
                 int i = slots.FindIndex(p => Level.Cars[p.CarId].Color == color);
                 if (i < 0) break;
 
@@ -100,11 +122,43 @@ namespace FugaLotada.Core
             return !arrivedGotSomeone;
         }
 
+        /// <summary>
+        /// Chama da fila, de qualquer posição, quem falta para lotar os carros nas vagas.
+        /// </summary>
+        public bool CallSurvivors()
+        {
+            var status = Status;
+            if (CallUsed || slots.Count == 0 || status == GameStatus.Won || status == GameStatus.LostHorde)
+                return false;
+
+            Save();
+            CallUsed = true;
+            foreach (var parked in slots)
+            {
+                var car = Level.Cars[parked.CarId];
+                for (int seat = parked.Filled; seat < car.Capacity; seat++)
+                {
+                    int i = queue.IndexOf(car.Color, Boarded);
+                    if (i < 0) break;
+                    queue.RemoveAt(i);
+                    queue.Insert(Boarded, car.Color);
+                    Boarded++;
+                }
+            }
+            // A fila sempre tem gente suficiente, então todos os carros lotam e partem.
+            slots.Clear();
+            Board(-1);
+            return true;
+        }
+
         public bool Undo()
         {
             if (history.Count == 0) return false;
             var s = history.Pop();
             s.Left.CopyTo(left, 0);
+            CarsLeft = s.CarsLeft;
+            queue.Clear();
+            queue.AddRange(s.Queue);
             slots.Clear();
             slots.AddRange(s.Slots);
             Boarded = s.Boarded;
@@ -122,6 +176,8 @@ namespace FugaLotada.Core
         void Save() => history.Push(new Snapshot
         {
             Left = (bool[])left.Clone(),
+            Queue = queue.ToArray(),
+            CarsLeft = CarsLeft,
             Slots = slots.ToArray(),
             Boarded = Boarded,
             Horde = Horde
@@ -131,7 +187,8 @@ namespace FugaLotada.Core
         {
             public bool[] Left;
             public Parked[] Slots;
-            public int Boarded, Horde;
+            public int[] Queue;
+            public int Boarded, Horde, CarsLeft;
         }
     }
 }
