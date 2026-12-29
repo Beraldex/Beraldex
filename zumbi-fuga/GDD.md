@@ -38,7 +38,7 @@ Cada cor tem também um símbolo, para daltônicos.
 ## 7. Arte e som
 Cartunesco, sem sangue, para manter a classificação etária baixa. Buzina, motor, gemidos e comemoração.
 
-## Idiomas (decidido)
+## 8. Idiomas (decidido)
 Inglês, português do Brasil e chinês simplificado (proposta), desde o primeiro lançamento.
 - Unity Localization: nenhum texto fixo no código ou nas imagens.
 - Idioma segue o do aparelho, com troca nas opções; inglês como padrão.
@@ -47,14 +47,14 @@ Inglês, português do Brasil e chinês simplificado (proposta), desde o primeir
 - Revisão do chinês por falante nativo antes de publicar.
 - Lançar na China continental fica fora do escopo: jogos exigem licença do governo e o Google Play não opera lá.
 
-## 8. Técnica
+## 9. Técnica
 - Unity 6 LTS, 2D (proposta).
 - Fases como dados (ScriptableObject ou JSON): grade, carros, fila e horda.
 - **Verificador de fases** que confirma que cada uma tem solução.
 - Regras separadas da interface, com testes automáticos.
 - Progresso salvo no aparelho após cada fase.
 
-## 9. Roteiro
+## 10. Roteiro
 | Marco | Entrega |
 |---|---|
 | 1 | Grade, carros e saída livre ou bloqueada |
@@ -65,7 +65,7 @@ Inglês, português do Brasil e chinês simplificado (proposta), desde o primeir
 | 6 | Teste fechado no Android e TestFlight no iPhone |
 | 7 | Anúncios opcionais, compra e publicação |
 
-## 10. Publicação (consultado em 29/12/2026, confirmar nas páginas oficiais)
+## 11. Publicação (consultado em 29/12/2026, confirmar nas páginas oficiais)
 | Item | Custo |
 |---|---|
 | Google Play | US$ 25, uma única vez |
