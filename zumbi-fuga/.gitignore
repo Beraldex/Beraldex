@@ -8,3 +8,6 @@
 /unity/*.sln
 /tests/bin/
 /tests/obj/
+/unity/Builds/
+*.keystore
+*.jks

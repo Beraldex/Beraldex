@@ -21,7 +21,7 @@ namespace FugaLotada.Game
         GameState game;
         Language language;
         Sfx sfx;
-        readonly FakeAds ads = new FakeAds();
+        IRewardedAds ads;
         int levelNumber;
         string message = "tap_hint";
         int messageArg;
@@ -43,15 +43,21 @@ namespace FugaLotada.Game
             var device = Application.systemLanguage == SystemLanguage.Portuguese ? Language.PtBr
                 : Application.systemLanguage == SystemLanguage.Spanish ? Language.Es
                 : Language.En;
-            language = (Language)PlayerPrefs.GetInt("language", (int)device);
+            language = (Language)Mathf.Clamp(PlayerPrefs.GetInt("language", (int)device), 0, 2);
             Sprites.Init();
+#if FUGA_ADMOB && !UNITY_EDITOR
+            ads = new AdMobAds();
+#else
+            ads = new FakeAds();
+#endif
             sfx = new Sfx(gameObject) { Muted = PlayerPrefs.GetInt("muted", 0) == 1 };
         }
 
         void Update()
         {
             ads.Tick();
-            if (screen != Screens.Playing) return;
+            // Espera a animação terminar antes de comemorar ou lamentar.
+            if (screen != Screens.Playing || stage.Busy) return;
 
             var status = game.Status;
             if (status == lastStatus) return;
@@ -95,14 +101,26 @@ namespace FugaLotada.Game
         {
             if (label == null) CreateStyles();
 
-            // Tela virtual em retrato, centralizada, que cabe também em telas mais largas.
-            float scale = Mathf.Min(Screen.width / Width, Screen.height / 1920f);
-            height = Screen.height / scale;
-            float offset = (Screen.width / scale - Width) / 2f;
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1)) * Matrix4x4.Translate(new Vector3(offset, 0, 0));
-            Art.Panel(new Rect(-20, -20, Width + 40, height + 40), new Color(0.10f, 0.12f, 0.16f));
+            // Botão voltar do Android (ou Esc).
+            if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape)
+            {
+                if (ads.Overlay) ads.Cancel();
+                else screen = Screens.Menu;
+                Event.current.Use();
+            }
 
-            if (ads.Showing) { DrawAd(); return; }
+            GUI.matrix = Matrix4x4.identity;
+            Art.Panel(new Rect(-30, -30, Screen.width + 60, Screen.height + 60), new Color(0.10f, 0.12f, 0.16f));
+
+            // Tela virtual em retrato dentro da área segura (fora do entalhe do aparelho).
+            var safe = Screen.safeArea;
+            float scale = Mathf.Min(safe.width / Width, safe.height / 1920f);
+            height = safe.height / scale;
+            float left = (safe.x + (safe.width - Width * scale) / 2f) / scale;
+            float top = (Screen.height - safe.yMax) / scale;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1)) * Matrix4x4.Translate(new Vector3(left, top, 0));
+
+            if (ads.Overlay) { DrawAd(); return; }
             if (screen == Screens.Menu) DrawMenu();
             else if (screen == Screens.Levels) DrawLevels();
             else DrawGame();
@@ -145,6 +163,9 @@ namespace FugaLotada.Game
                 }
             }
             GUI.enabled = true;
+
+            if (ads.PrivacyOptionsRequired && GUI.Button(new Rect(290, 1520, 500, 90), T("privacy"), button))
+                ads.ShowPrivacyOptions();
         }
 
         void DrawLevels()
@@ -308,7 +329,8 @@ namespace FugaLotada.Game
             }
 
             Help(new Rect(30, y, 250, 120), "undo", game.CanUndo, () => { game.Undo(); stage.Reset(game); });
-            Help(new Rect(285, y, 250, 120), "extra", !game.ExtraSlotUsed, () => game.AddExtraSlot());
+            Help(new Rect(285, y, 250, 120), "extra",
+                !game.ExtraSlotUsed && game.Status != GameStatus.LostHorde, () => game.AddExtraSlot());
             Help(new Rect(540, y, 250, 120), "call", !game.CallUsed && game.Slots.Count > 0
                 && game.Status != GameStatus.LostHorde,
                 () => { if (game.CallSurvivors()) stage.Animate(-1, default, 0); });
@@ -319,7 +341,9 @@ namespace FugaLotada.Game
         {
             GUI.enabled = available && tutorial == null;
             if (GUI.Button(rect, T(key) + " ▶", button))
-                ads.Show(() => { use(); message = "tap_hint"; });
+            {
+                if (!ads.Show(() => { use(); message = "tap_hint"; })) message = "no_ad";
+            }
             GUI.enabled = true;
         }
 

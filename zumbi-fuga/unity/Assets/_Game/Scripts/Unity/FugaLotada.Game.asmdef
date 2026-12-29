@@ -1,4 +1,7 @@
 {
     "name": "FugaLotada.Game",
-    "references": ["FugaLotada.Core"]
+    "references": ["FugaLotada.Core"],
+    "versionDefines": [
+        { "name": "com.google.ads.mobile", "expression": "11.0.0", "define": "FUGA_ADMOB" }
+    ]
 }

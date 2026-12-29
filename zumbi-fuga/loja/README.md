@@ -9,5 +9,5 @@
 
 ## Ainda falta
 - Capturas de tela, que dependem do jogo rodando com a arte final.
-- Política de privacidade publicada num endereço na internet (exigida pelas duas lojas).
+- Preencher e publicar `../privacidade.html` (exigida pelas duas lojas).
 - Questionários de classificação etária e de dados coletados, preenchidos nas lojas.

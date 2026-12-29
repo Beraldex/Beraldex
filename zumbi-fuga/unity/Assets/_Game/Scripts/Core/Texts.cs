@@ -41,6 +41,8 @@ namespace FugaLotada.Core
             { "tut_hidden",new[] { "It is dark: you only see the colors of the first survivors.", "Está escuro: você só vê a cor dos primeiros da fila.", "Está oscuro: solo ves el color de los primeros de la fila." } },
             { "tut_lock",  new[] { "Locked cars only leave after the car holding their key.", "Carro trancado só sai depois do carro que tem a chave.", "Un auto cerrado solo sale después del que tiene su llave." } },
             { "tut_zombie",new[] { "A zombie grabs a car. It lets go after enough cars leave.", "Um zumbi agarra um carro. Ele solta depois que alguns carros saem.", "Un zombi agarra un auto. Lo suelta cuando salen algunos autos." } },
+            { "no_ad",     new[] { "No ad available right now", "Anúncio indisponível agora", "No hay anuncios ahora" } },
+            { "privacy",   new[] { "Ad privacy", "Privacidade dos anúncios", "Privacidad de anuncios" } },
             { "ok",        new[] { "OK", "Entendi", "Entendido" } },
         };
 

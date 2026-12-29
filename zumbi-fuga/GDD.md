@@ -31,7 +31,8 @@ Desfazer, vaga extra e chamar a fila (traz quem falta para lotar os carros nas v
 o embaralhar, que poderia deixar uma fase sem solução). Toda fase precisa ser vencível sem elas.
 
 ## 5. Dinheiro (decidido)
-Jogo grátis, com anúncio **somente por escolha** (em troca de uma ajuda) e compra única de um pacote de ajudas.
+Jogo grátis, com anúncio **somente por escolha** (em troca de uma ajuda). A compra única de um pacote de ajudas
+fica para a versão 1.1, para lançar mais cedo.
 Sem anúncio obrigatório, energia ou espera. A pesquisa de tower defense mostrou que anúncio forçado é uma
 queixa forte no celular; falta confirmar isso no gênero Car Jam.
 

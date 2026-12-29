@@ -30,6 +30,9 @@ namespace FugaLotada.Game
         int soundsPlayed;
 
         static float Now => Time.unscaledTime;
+        float busyUntil;
+
+        public bool Busy => Now < busyUntil;
 
         /// <summary>Redesenha o estado atual sem animar (fase nova ou desfazer).</summary>
         public void Reset(GameState state)
@@ -38,6 +41,7 @@ namespace FugaLotada.Game
             game = state;
             views.Clear();
             flights.Clear();
+            busyUntil = 0;
             for (int i = 0; i < game.Slots.Count; i++)
                 views[game.Slots[i].CarId] = new CarView { Spot = i, Filled = game.Slots[i].Filled, Arrive = -10 };
         }
@@ -76,6 +80,7 @@ namespace FugaLotada.Game
                 var view = views[carId];
                 view.Leave = view.Boardings.Count > 0 ? view.Boardings[view.Boardings.Count - 1] : start;
             }
+            busyUntil = start + count * gap + FlyTime + DriveTime;
             soundsPlayed = 0;
         }
 
