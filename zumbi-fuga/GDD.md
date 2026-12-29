@@ -26,7 +26,7 @@ sobrevivente com cor escondida, barricada.
 ## 4. Ajudas
 Desfazer, vaga extra e embaralhar a fila. Toda fase precisa ser vencível sem elas.
 
-## 5. Dinheiro (proposta)
+## 5. Dinheiro (decidido)
 Jogo grátis, com anúncio **somente por escolha** (em troca de uma ajuda) e compra única de um pacote de ajudas.
 Sem anúncio obrigatório, energia ou espera. A pesquisa de tower defense mostrou que anúncio forçado é uma
 queixa forte no celular; falta confirmar isso no gênero Car Jam.
@@ -37,6 +37,15 @@ Cada cor tem também um símbolo, para daltônicos.
 
 ## 7. Arte e som
 Cartunesco, sem sangue, para manter a classificação etária baixa. Buzina, motor, gemidos e comemoração.
+
+## Idiomas (decidido)
+Inglês, português do Brasil e chinês simplificado (proposta), desde o primeiro lançamento.
+- Unity Localization: nenhum texto fixo no código ou nas imagens.
+- Idioma segue o do aparelho, com troca nas opções; inglês como padrão.
+- TextMesh Pro com fonte que cubra chinês, com licença verificada.
+- Nome, descrição e capturas da loja nos três idiomas.
+- Revisão do chinês por falante nativo antes de publicar.
+- Lançar na China continental fica fora do escopo: jogos exigem licença do governo e o Google Play não opera lá.
 
 ## 8. Técnica
 - Unity 6 LTS, 2D (proposta).
