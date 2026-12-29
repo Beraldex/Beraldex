@@ -40,6 +40,12 @@ Toda fase é vencível sem elas.
 - **Prêmio diário:** 20 a 100 moedas em dias consecutivos.
 - **Refúgio:** 12 construções liberadas pelo total de sobreviventes resgatados, cada uma com 50 moedas.
 
+## Dificuldade calibrada
+Cada fase foi ajustada com um jogador simulado (`ferramentas/`), sem usar ajudas. Alvo de vitórias: quase 100%
+no começo, caindo até cerca de 55% no fim; fases difíceis cerca de 25 pontos abaixo. **É uma régua, não uma
+pessoa:** os testes reais é que decidem. Ao mudar as regras ou o gerador, rode
+`dotnet run -c Release --project ferramentas -- ajustar`.
+
 ## 5. Dinheiro (decidido)
 Jogo grátis, com anúncio **somente por escolha** (em troca de uma ajuda). A compra única de um pacote de ajudas
 fica para a versão 1.1, para lançar mais cedo.

@@ -19,7 +19,10 @@ namespace FugaLotada.Core
         /// <summary>Fases com apenas 3 vagas.</summary>
         public static bool IsNarrow(int number) => number >= NarrowFrom && (number - NarrowFrom) % 7 == 0;
 
-        public static Level Generate(int number)
+        public static Level Generate(int number) => Generate(number, Tuning.For(number));
+
+        /// <summary>Gera com um ajuste específico (usado pela ferramenta de calibração).</summary>
+        public static Level Generate(int number, Tune tune)
         {
             bool hard = IsHard(number);
             bool relief = number > 1 && IsHard(number - 1); // respiro depois da difícil
@@ -34,9 +37,11 @@ namespace FugaLotada.Core
             if (hard) { cars += 2; parkEarly += 0.12; }
             if (relief) { cars -= 3; parkEarly -= 0.15; }
             if (narrow) { cars -= 4; colors = Math.Min(colors, 4); }
-            int margin = hard ? 2 : number < NarrowFrom ? 4 : 3;
+            int margin = (hard ? 2 : number < NarrowFrom ? 4 : 3) + tune.ExtraMargin;
+            cars -= tune.Ease;
+            parkEarly = Math.Max(0, parkEarly - 0.08 * tune.Ease);
 
-            for (int attempt = 0; attempt < 100; attempt++)
+            for (int attempt = tune.Seed; attempt < tune.Seed + 100; attempt++)
             {
                 var rng = new Random(number * 1000 + attempt);
                 var placed = PlaceCars(rng, width, height, cars, colors);

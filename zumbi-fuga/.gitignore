@@ -11,3 +11,5 @@
 /unity/Builds/
 *.keystore
 *.jks
+/ferramentas/bin/
+/ferramentas/obj/

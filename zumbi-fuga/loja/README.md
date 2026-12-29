@@ -6,6 +6,8 @@
 | `icone-512.png` | Google Play |
 | `destaque-*.png` | Gráfico de destaque do Google Play (1024×500), por idioma |
 | `TEXTOS.md` | Nome, descrições e palavras-chave em 3 idiomas |
+| `testadores.md` | Convite, formulário de opinião e controle |
+| `questionarios.md` | Respostas para classificação etária e coleta de dados |
 
 ## Ainda falta
 - Capturas de tela, que dependem do jogo rodando com a arte final.

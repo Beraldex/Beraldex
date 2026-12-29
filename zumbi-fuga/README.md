@@ -15,6 +15,12 @@ mesma cor. Carro bloqueado ou esperando vazio faz barulho e aproxima a horda.
 
 As regras de progressão e as novidades por fase estão no [GDD.md](GDD.md).
 
+## Calibrar a dificuldade
+```
+dotnet run -c Release --project ferramentas              # mede
+dotnet run -c Release --project ferramentas -- ajustar   # recalibra
+```
+
 ## Testes das regras (sem Unity, precisa do .NET 8)
 ```
 dotnet test tests
