@@ -10,17 +10,31 @@ namespace FugaLotada.Core
     /// </summary>
     public static class LevelGenerator
     {
-        public const int LevelCount = 40;
-        public const int HiddenFrom = 6, LockFrom = 9, ZombieFrom = 12;
-        const int HordeMargin = 3;
+        public const int LevelCount = 100;
+        public const int HiddenFrom = 6, LockFrom = 9, ZombieFrom = 12,
+            MysteryFrom = 25, NarrowFrom = 40, BigFrom = 60, NightFrom = 80;
+
+        public static bool IsHard(int number) => number % 10 == 0;
+
+        /// <summary>Fases com apenas 3 vagas.</summary>
+        public static bool IsNarrow(int number) => number >= NarrowFrom && (number - NarrowFrom) % 7 == 0;
 
         public static Level Generate(int number)
         {
+            bool hard = IsHard(number);
+            bool relief = number > 1 && IsHard(number - 1); // respiro depois da difícil
+            bool narrow = IsNarrow(number);
+
             int width = number <= 5 ? 5 : number <= 12 ? 6 : 7;
-            int height = number <= 5 ? 6 : number <= 12 ? 7 : 8;
-            int cars = Math.Min(5 + number, 22);
+            int height = number <= 5 ? 6 : number <= 12 ? 7 : number < BigFrom ? 8 : 9;
+            int cars = number <= 17 ? 5 + number : number < BigFrom ? 20 + number % 3 : 23 + number % 4;
             int colors = Math.Min(3 + (number - 1) / 5, 6);
-            double parkEarly = Math.Min(0.2 + number * 0.02, 0.55); // mais alto = mais planejamento
+            // Quanto maior, mais carros precisam esperar nas vagas: exige mais planejamento.
+            double parkEarly = Math.Min(0.2 + number * 0.015, 0.55) + (number % 10) * 0.005;
+            if (hard) { cars += 2; parkEarly += 0.12; }
+            if (relief) { cars -= 3; parkEarly -= 0.15; }
+            if (narrow) { cars -= 4; colors = Math.Min(colors, 4); }
+            int margin = hard ? 2 : number < NarrowFrom ? 4 : 3;
 
             for (int attempt = 0; attempt < 100; attempt++)
             {
@@ -32,17 +46,22 @@ namespace FugaLotada.Core
                     Width = width,
                     Height = height,
                     Cars = placed.ToArray(),
-                    Solution = Enumerable.Range(0, placed.Count).Reverse().ToArray()
+                    Solution = Enumerable.Range(0, placed.Count).Reverse().ToArray(),
+                    Slots = narrow ? 3 : GameState.BaseSlots,
+                    Hard = hard
                 };
                 level.Queue = BuildQueue(rng, level, parkEarly);
-                level.HiddenQueue = number == HiddenFrom || (number > HiddenFrom && number % 3 == 0);
+                level.HiddenQueue = number == HiddenFrom || (number > HiddenFrom && number % 3 == 0)
+                    || number >= NightFrom;
+                level.VisibleQueue = number >= NightFrom ? 3 : 5;
                 AddObstacles(rng, level);
 
                 var replay = new GameState(level);
                 foreach (var id in level.Solution) replay.Tap(id);
                 if (replay.Status != GameStatus.Won) continue;
 
-                level.HordeLimit = number <= 3 ? 0 : replay.Horde + HordeMargin;
+                level.Par = replay.Horde;
+                level.HordeLimit = number <= 3 ? 0 : level.Par + margin;
                 return level;
             }
             throw new InvalidOperationException("Não foi possível gerar a fase " + number);
@@ -55,18 +74,22 @@ namespace FugaLotada.Core
             var used = new HashSet<int>();
 
             if (level.Number >= LockFrom)
-                for (int n = 0; n < 1 + (level.Number - LockFrom) / 10; n++)
+                for (int n = 0; n < Math.Min(4, 1 + (level.Number - LockFrom) / 20); n++)
                 {
                     int p = 1 + rng.Next(order.Length - 1);
                     if (used.Add(order[p])) level.Cars[order[p]].KeyCarId = order[rng.Next(p)];
                 }
 
             if (level.Number >= ZombieFrom)
-                for (int n = 0; n < 1 + (level.Number - ZombieFrom) / 10; n++)
+                for (int n = 0; n < Math.Min(4, 1 + (level.Number - ZombieFrom) / 20); n++)
                 {
                     int p = 2 + rng.Next(order.Length - 2);
                     if (used.Add(order[p])) level.Cars[order[p]].ZombieUntil = 1 + rng.Next(p);
                 }
+
+            if (level.Number >= MysteryFrom)
+                for (int n = 0; n < Math.Min(6, 2 + (level.Number - MysteryFrom) / 15); n++)
+                    level.Cars[rng.Next(level.Cars.Length)].Mystery = true;
         }
 
         static List<Car> PlaceCars(Random rng, int width, int height, int count, int colors)
@@ -118,7 +141,7 @@ namespace FugaLotada.Core
 
             while (next < level.Solution.Length || parked.Count > 0)
             {
-                bool canPark = next < level.Solution.Length && parked.Count < GameState.BaseSlots;
+                bool canPark = next < level.Solution.Length && parked.Count < level.Slots;
                 if (canPark && (parked.Count == 0 || rng.NextDouble() < parkEarly))
                 {
                     var car = level.Cars[level.Solution[next++]];

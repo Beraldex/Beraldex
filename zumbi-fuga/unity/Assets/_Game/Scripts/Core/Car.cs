@@ -22,6 +22,8 @@ namespace FugaLotada.Core
         public int KeyCarId = -1;
         /// <summary>Um zumbi segura o carro até este número de carros terem saído.</summary>
         public int ZombieUntil;
+        /// <summary>A cor só aparece quando a saída fica livre.</summary>
+        public bool Mystery;
 
         static readonly int[] Dx = { 0, 1, 0, -1 };
         static readonly int[] Dy = { -1, 0, 1, 0 };

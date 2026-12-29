@@ -17,7 +17,8 @@ Os nomes de menus das lojas e do Unity mudam com o tempo; confira na tela.
 - [ ] Animações fluidas; som e música agradáveis; botão de som silencia os dois.
 - [ ] Os três idiomas cabem nos botões.
 - [ ] Desfazer, Vaga extra e Chamar funcionam depois do anúncio simulado.
-- [ ] Fases 1, 6, 9, 12 e 20: dificuldade adequada.
+- [ ] Fases 1, 9, 12, 20, 25, 40 e 60: dificuldade adequada.
+- [ ] Refúgio, moedas, prêmio diário e janela de vitória aparecem certos.
 - [ ] No celular: nada escondido pelo entalhe; botão voltar do Android vai ao menu.
 
 ## C. Anúncios (AdMob)

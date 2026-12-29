@@ -24,10 +24,10 @@ namespace FugaLotada.Core
 
         public int Boarded { get; private set; }  // posição atual na fila
         public int Horde { get; private set; }
-        public int SlotCount { get; private set; } = BaseSlots;
+        public int SlotCount { get; private set; }
         public IReadOnlyList<Parked> Slots => slots;
         public bool CanUndo => history.Count > 0;
-        public bool ExtraSlotUsed => SlotCount > BaseSlots;
+        public bool ExtraSlotUsed => SlotCount > Level.Slots;
         public bool CallUsed { get; private set; }
 
         /// <summary>Acontecimentos da última jogada, para as animações: carro de cada embarque, em ordem.</summary>
@@ -38,8 +38,8 @@ namespace FugaLotada.Core
         public int ColorAt(int index) => queue[index];
         public int CarsLeft { get; private set; }
 
-        /// <summary>De 1 a 3, conforme a folga em relação à horda.</summary>
-        public int Stars => Level.HordeLimit == 0 ? 3 : Math.Max(1, Math.Min(3, Level.HordeLimit - Horde));
+        /// <summary>De 1 a 3, conforme o barulho feito além do necessário.</summary>
+        public int Stars => Horde <= Level.Par ? 3 : Horde <= Level.Par + 2 ? 2 : 1;
 
         public bool IsLocked(int carId)
         {
@@ -53,6 +53,7 @@ namespace FugaLotada.Core
         {
             Level = level;
             left = new bool[level.Cars.Length];
+            SlotCount = level.Slots;
             queue = new List<int>(level.Queue);
         }
 

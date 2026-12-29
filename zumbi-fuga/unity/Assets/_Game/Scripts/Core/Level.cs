@@ -11,6 +11,14 @@ namespace FugaLotada.Core
         public int HordeLimit;
         /// <summary>Só os primeiros da fila mostram a cor.</summary>
         public bool HiddenQueue;
+        /// <summary>Quantos da fila mostram a cor quando ela está escondida.</summary>
+        public int VisibleQueue = 5;
+        /// <summary>Vagas de embarque da fase.</summary>
+        public int Slots = GameState.BaseSlots;
+        /// <summary>Barulho da solução conhecida; ficar nele vale 3 estrelas.</summary>
+        public int Par;
+        /// <summary>Fase difícil: mais apertada e com recompensa em dobro.</summary>
+        public bool Hard;
         /// <summary>Uma ordem de toques que vence a fase.</summary>
         public int[] Solution;
     }

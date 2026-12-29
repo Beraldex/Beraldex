@@ -37,7 +37,7 @@ The parking lot is jammed and the horde is coming. Pick the right car and get ev
 parking,puzzle,color,sort,traffic,survival,escape,bus,brain,logic,offline
 ```
 
-**Descrição completa (as duas)** (761/4000)
+**Descrição completa (as duas)** (851/4000)
 
 ```
 The parking lot is jammed. The survivors are waiting. And the horde is getting closer.
@@ -51,7 +51,9 @@ HOW TO PLAY
 • Keep quiet: honks and idling engines attract zombies
 
 FEATURES
-• 40 levels, no timer: think at your own pace
+• 100 levels, no timer: think at your own pace
+• Rebuild the refuge with the survivors you rescue
+• Coins, win streaks and a daily gift
 • Locked cars, clinging zombies and hidden colors
 • Undo, extra spot and shout for survivors when you get stuck
 • Symbols on every color, to help color-blind players
@@ -93,7 +95,7 @@ O estacionamento travou e a horda está chegando. Escolha o carro certo e tire t
 estacionamento,quebra-cabeça,cores,trânsito,sobrevivência,fuga,ônibus,lógica,offline
 ```
 
-**Descrição completa (as duas)** (791/4000)
+**Descrição completa (as duas)** (891/4000)
 
 ```
 O estacionamento está lotado. Os sobreviventes estão esperando. E a horda está cada vez mais perto.
@@ -107,7 +109,9 @@ COMO JOGAR
 • Faça silêncio: buzina e motor parado atraem zumbis
 
 DESTAQUES
-• 40 fases sem cronômetro: pense no seu ritmo
+• 100 fases sem cronômetro: pense no seu ritmo
+• Reconstrua o refúgio com os sobreviventes resgatados
+• Moedas, vitórias seguidas e prêmio diário
 • Carros trancados, zumbis agarrados e cores escondidas
 • Desfazer, vaga extra e chamar sobreviventes quando travar
 • Um símbolo em cada cor, para ajudar daltônicos
@@ -149,7 +153,7 @@ El estacionamiento está atascado y la horda se acerca. ¡Elige bien el auto y s
 estacionamiento,rompecabezas,colores,tráfico,supervivencia,fuga,autobús,lógica,offline
 ```
 
-**Descrição completa (as duas)** (809/4000)
+**Descrição completa (as duas)** (916/4000)
 
 ```
 El estacionamiento está repleto. Los supervivientes esperan. Y la horda está cada vez más cerca.
@@ -163,7 +167,9 @@ CÓMO JUGAR
 • Silencio: las bocinas y los motores encendidos atraen zombis
 
 CARACTERÍSTICAS
-• 40 niveles sin cronómetro: piensa a tu ritmo
+• 100 niveles sin cronómetro: piensa a tu ritmo
+• Reconstruye el refugio con los supervivientes rescatados
+• Monedas, rachas de victorias y premio diario
 • Autos cerrados, zombis aferrados y colores ocultos
 • Deshacer, lugar extra y llamar supervivientes cuando te atasques
 • Un símbolo en cada color, para ayudar a personas daltónicas

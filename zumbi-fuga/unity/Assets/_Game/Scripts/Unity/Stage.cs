@@ -173,7 +173,7 @@ namespace FugaLotada.Game
             int first = game.Boarded - pending;
             for (int i = 0; i < 14 && first + i < game.QueueLength; i++)
             {
-                bool hidden = game.Level.HiddenQueue && i >= 5;
+                bool hidden = game.Level.HiddenQueue && i >= game.Level.VisibleQueue;
                 int color = game.ColorAt(first + i);
                 float bob = Mathf.Sin(Now * 4 + (first + i) * 1.3f) * 3;
                 var r = new Rect(30 + i * Step, QueueY + bob, 90, 90);

@@ -77,6 +77,27 @@ sprites.push(['sobrevivente_cor', 128, 128, 128, 128, survivorBody]);
 SKIN.forEach((skin, i) => sprites.push([`sobrevivente_${i}`, 128, 128, 128, 128, g(face(skin) + hair[i] + hands(skin), 4)]));
 for (let k = 0; k < 3; k++) for (let f = 0; f < 2; f++) sprites.push([`zumbi_${k}_${f}`, 128, 128, 128, 128, zombie(k, f)]);
 
+// ---- Construções do refúgio e moeda ----
+const WOOD = '#b98a4e', ROOF = '#c4473a', STONE = '#9aa0aa';
+const window_ = (x, y) => rect(x, y, 22, 22, 4, '#ffe58a');
+const buildings = [
+  [15, 45, 80].map(x => shape(`M${x - 8} 108 V48 L${x} 34 L${x + 8} 48 V108Z`, WOOD)).join('') + rect(4, 62, 120, 12, 4, WOOD) + rect(4, 88, 120, 12, 4, WOOD),
+  shape('M12 108 L64 28 L116 108Z', '#3f8f6a') + shape('M46 108 L64 62 L82 108Z', '#1f3d33') + line('M64 28 V16'),
+  rect(26, 94, 76, 14, 6, WOOD, 'transform="rotate(12 64 101)"') + rect(26, 94, 76, 14, 6, WOOD, 'transform="rotate(-12 64 101)"') +
+    shape('M64 22 Q96 56 84 82 Q74 102 52 94 Q32 80 46 56 Q50 70 58 66 Q50 44 64 22Z', '#f68a1c') + shape('M64 56 Q78 74 66 88 Q50 86 56 68Z', '#ffe58a'),
+  rect(30, 66, 68, 44, 6, STONE) + line('M36 66 V28 M92 66 V28') + shape('M20 34 L64 10 L108 34Z', ROOF) + rect(52, 44, 24, 18, 3, WOOD) + line('M64 30 V44'),
+  rect(10, 74, 108, 38, 8, '#7a5230') + [30, 64, 98].map(x => shape(`M${x} 78 q-18 -10 -12 -28 q14 4 12 18 q-2 -26 8 -34 q10 14 0 34 q6 -16 18 -14 q0 20 -26 24Z`, '#59b84c')).join(''),
+  line('M38 112 L48 52 M90 112 L80 52 M44 88 L84 70 M84 88 L44 70') + rect(34, 30, 60, 26, 4, WOOD) + shape('M26 32 L64 6 L102 32Z', ROOF) + window_(53, 32),
+  rect(22, 58, 84, 54, 4, '#e8d3a8') + shape('M12 62 L64 20 L116 62Z', ROOF) + rect(54, 80, 22, 32, 3, WOOD) + window_(29, 70) + window_(79, 70),
+  rect(18, 50, 92, 56, 10, '#f6b91c') + rect(30, 62, 34, 30, 4, '#3b3f48') + circle(86, 76, 13, '#3b3f48') + line('M24 110 H48 M80 110 H104') + shape('M72 14 L58 40 H70 L62 56 L86 30 H72 L82 14Z', '#ffe58a'),
+  rect(18, 44, 92, 68, 6, '#eef1f6') + rect(12, 34, 104, 14, 4, STONE) + shape('M56 58 H72 V70 H84 V86 H72 V98 H56 V86 H44 V70 H56Z', '#e54438'),
+  rect(14, 52, 100, 60, 4, '#e9a15b') + shape('M36 54 L64 24 L92 54Z', ROOF) + circle(64, 44, 10, '#fff') + rect(54, 82, 20, 30, 3, WOOD) + window_(22, 70) + window_(84, 70),
+  line('M42 114 L64 34 L86 114 M50 86 H78 M46 100 H82 M55 66 H73') + circle(64, 28, 9, '#e54438') + line('M44 14 Q32 28 44 42 M84 14 Q96 28 84 42 M30 6 Q12 28 30 50 M98 6 Q116 28 98 50'),
+  rect(10, 86, 108, 24, 12, STONE) + rect(54, 52, 20, 38, 4, STONE) + rect(36, 44, 56, 14, 7, STONE) + line('M64 42 Q64 8 40 28 M64 42 Q64 8 88 28 M64 42 V12', 'stroke="#4fb6f0" stroke-width="7"'),
+];
+buildings.forEach((body, i) => sprites.push([`construcao_${i}`, 128, 128, 128, 128, g(body, 4)]));
+sprites.push(['moeda', 64, 64, 64, 64, g(circle(32, 32, 27, '#f6c51c') + circle(32, 32, 18, '#ffe58a') + line('M32 22 V42'), 4)]);
+
 (async () => {
   require('fs').mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();

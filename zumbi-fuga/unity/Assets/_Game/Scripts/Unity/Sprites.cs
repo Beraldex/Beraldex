@@ -9,7 +9,8 @@ namespace FugaLotada.Game
         static readonly Texture2D[,] vehicles = new Texture2D[3, 2];
         static readonly Texture2D[] survivors = new Texture2D[4];
         static readonly Texture2D[,] zombies = new Texture2D[3, 2];
-        static Texture2D survivorBody;
+        static Texture2D survivorBody, coin;
+        static readonly Texture2D[] buildings = new Texture2D[12];
 
         static Texture2D Load(string name) => Resources.Load<Texture2D>("Art/" + name);
 
@@ -23,6 +24,8 @@ namespace FugaLotada.Game
             }
             for (int i = 0; i < 4; i++) survivors[i] = Load("sobrevivente_" + i);
             survivorBody = Load("sobrevivente_cor");
+            coin = Load("moeda");
+            for (int i = 0; i < buildings.Length; i++) buildings[i] = Load("construcao_" + i);
         }
 
         static void Draw(Rect rect, Texture2D texture, Color tint)
@@ -58,6 +61,10 @@ namespace FugaLotada.Game
             Draw(rect, survivorBody, shirt);
             Draw(rect, survivors[variant % 4], Color.white);
         }
+
+        public static void Coin(Rect rect) => Draw(rect, coin, Color.white);
+
+        public static void Building(Rect rect, int index, Color tint) => Draw(rect, buildings[index], tint);
 
         public static void Zombie(Rect rect, int variant, float time)
         {

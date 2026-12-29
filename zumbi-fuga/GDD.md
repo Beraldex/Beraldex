@@ -27,8 +27,18 @@ Obstáculos, um de cada vez: zumbi parado bloqueando um carro, carro trancado co
 sobrevivente com cor escondida, barricada.
 
 ## 4. Ajudas
-Desfazer, vaga extra e chamar a fila (traz quem falta para lotar os carros nas vagas; substitui
-o embaralhar, que poderia deixar uma fase sem solução). Toda fase precisa ser vencível sem elas.
+Desfazer (30 moedas), vaga extra (80) e chamar a fila (100). Sem moedas, a ajuda sai por um anúncio.
+Toda fase é vencível sem elas.
+
+## Progressão e recompensas
+- **100 fases.** A cada 10, uma **difícil** (recompensa em dobro), seguida de uma de respiro.
+- **Novidades:** horda (4), cores escondidas (6), cadeado (9), zumbi (12), carro misterioso (25),
+  só 3 vagas (40), estacionamento maior (60) e noite fechada (80).
+- **Estrelas:** 3 sem barulho além do necessário, 2 com até dois a mais, 1 com mais que isso.
+- **Moedas:** 10 + 5 por estrela na primeira vitória; melhorar estrelas paga a diferença.
+- **Vitórias seguidas:** até +10 moedas. Abandonar uma partida começada zera.
+- **Prêmio diário:** 20 a 100 moedas em dias consecutivos.
+- **Refúgio:** 12 construções liberadas pelo total de sobreviventes resgatados, cada uma com 50 moedas.
 
 ## 5. Dinheiro (decidido)
 Jogo grátis, com anúncio **somente por escolha** (em troca de uma ajuda). A compra única de um pacote de ajudas
