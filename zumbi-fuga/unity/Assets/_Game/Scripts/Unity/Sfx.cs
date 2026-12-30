@@ -1,81 +1,78 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace FugaLotada.Game
 {
-    /// <summary>Sons sintetizados para o protótipo (sem arquivos nem licenças).</summary>
+    /// <summary>Efeitos e músicas gravados, em Resources/Som (ver CREDITOS.md).</summary>
     sealed class Sfx
     {
+        // Volume e variações de cada acontecimento.
+        static readonly Dictionary<string, (float volume, string[] clips)> Events = new Dictionary<string, (float, string[])>
+        {
+            { "clique", (.5f, new[] { "clique" }) },
+            { "motor", (.6f, new[] { "motor" }) },
+            { "buzina", (.7f, new[] { "buzina" }) },
+            { "porta", (.35f, new[] { "porta" }) },
+            { "partida", (.5f, new[] { "partida" }) },
+            { "espera", (.4f, new[] { "motor" }) },
+            { "horda", (.6f, new[] { "zumbi1", "zumbi2", "zumbi3", "zumbi4", "zumbi5", "horda" }) },
+            { "zumbi", (.7f, new[] { "zumbi2", "zumbi4" }) },
+            { "ataque", (.9f, new[] { "gritos" }) },
+            { "mordida", (.6f, new[] { "ataque1", "ataque2", "grito1" }) },
+            { "moeda", (.6f, new[] { "moeda" }) },
+            { "vitoria", (.7f, new[] { "vitoria" }) },
+            { "fim", (.7f, new[] { "fim" }) }
+        };
+
         readonly AudioSource source;
-        public readonly AudioClip Honk, Engine, Board, Win, Lose;
-        readonly AudioSource music;
+        readonly Dictionary<string, AudioSource> music = new Dictionary<string, AudioSource>();
+        readonly Dictionary<string, float> last = new Dictionary<string, float>();
         bool muted;
+        string playing = "";
 
         public bool Muted
         {
             get => muted;
-            set
-            {
-                muted = value;
-                music.mute = value;
-            }
+            set { muted = value; AudioListener.volume = value ? 0 : 1; }
         }
 
         public Sfx(GameObject owner)
         {
             source = owner.AddComponent<AudioSource>();
-            music = owner.AddComponent<AudioSource>();
-            music.clip = Music();
-            music.loop = true;
-            music.volume = 0.35f;
-            music.Play();
-            Honk = Make("honk", 0.25f, t => Square(t, 392) * 0.5f + Square(t, 494) * 0.5f);
-            Engine = Make("engine", 0.35f, t => Square(t, 70 + 120 * t));
-            Board = Make("board", 0.08f, t => Sine(t, 880 + 2000 * t));
-            Win = Make("win", 0.6f, t => Sine(t, t < 0.2f ? 523 : t < 0.4f ? 659 : 784));
-            Lose = Make("lose", 0.8f, t => Square(t, 160 - 90 * t));
-        }
-
-        static float Sine(float t, float hz) => Mathf.Sin(2 * Mathf.PI * hz * t);
-        static float Square(float t, float hz) => Mathf.Sign(Sine(t, hz)) * 0.6f;
-
-        static AudioClip Make(string name, float seconds, System.Func<float, float> wave)
-        {
-            const int rate = 22050;
-            var data = new float[(int)(rate * seconds)];
-            for (int i = 0; i < data.Length; i++)
-                data[i] = wave((float)i / rate) * 0.25f * (1f - (float)i / data.Length);
-            var clip = AudioClip.Create(name, data.Length, 1, rate, false);
-            clip.SetData(data, 0);
-            return clip;
-        }
-
-        /// <summary>Laço de 8 compassos em lá menor: baixo pulsando e um arpejo leve.</summary>
-        static AudioClip Music()
-        {
-            const int rate = 22050;
-            const float beat = 0.25f;
-            float[] roots = { 110f, 110f, 87.31f, 87.31f, 130.81f, 130.81f, 98f, 82.41f };
-            bool[] minor = { true, true, false, false, false, false, false, true };
-            var data = new float[(int)(rate * beat * 8 * roots.Length)];
-            for (int i = 0; i < data.Length; i++)
+            foreach (var name in new[] { "m_menu", "m_jogo", "m_perigo", "gemidos" })
             {
-                float t = (float)i / rate;
-                int step = (int)(t / beat), bar = step / 8 % roots.Length;
-                float local = t % beat / beat;
-                float third = minor[bar] ? 1.1892f : 1.2599f;
-                float[] arpeggio = { 2f, 2f * third, 3f, 4f, 3f, 2f * third, 3f, 2f * third };
-                float bass = step % 2 == 0 ? Sine(t, roots[bar]) * (1 - local) : 0;
-                float lead = Sine(t, roots[bar] * 2 * arpeggio[step % 8]) * (1 - local) * (1 - local);
-                data[i] = bass * 0.22f + lead * 0.09f;
+                var m = owner.AddComponent<AudioSource>();
+                m.clip = Resources.Load<AudioClip>("Som/" + name);
+                m.loop = true;
+                m.volume = 0;
+                m.playOnAwake = false;
+                music[name] = m;
             }
-            var clip = AudioClip.Create("music", data.Length, 1, rate, false);
-            clip.SetData(data, 0);
-            return clip;
         }
 
-        public void Play(AudioClip clip)
+        public void Music(string name) => playing = name;
+
+        /// <summary>Troca as músicas aos poucos; groans é o volume dos gemidos ao fundo.</summary>
+        public void Update(float dt, float groans)
         {
-            if (!Muted) source.PlayOneShot(clip);
+            foreach (var pair in music)
+            {
+                float target = pair.Key == "gemidos" ? groans * .35f : pair.Key == playing ? .3f : 0;
+                var m = pair.Value;
+                m.volume = Mathf.MoveTowards(m.volume, target, dt * .3f);
+                if (m.volume > 0 && !m.isPlaying) m.Play();
+                else if (m.volume <= 0 && m.isPlaying) m.Stop();
+            }
+        }
+
+        public void Play(string name)
+        {
+            // Muitos embarques juntos não devem virar uma metralhadora de sons.
+            if (last.TryGetValue(name, out float t) && Time.unscaledTime - t < .07f) return;
+            last[name] = Time.unscaledTime;
+            var e = Events[name];
+            var clip = Resources.Load<AudioClip>("Som/" + e.clips[Random.Range(0, e.clips.Length)]);
+            source.PlayOneShot(clip, e.volume);
         }
     }
 }

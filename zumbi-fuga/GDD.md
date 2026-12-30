@@ -21,7 +21,8 @@ A horda avança **com o barulho**, não pelo relógio:
 - tocar num carro bloqueado (buzina);
 - levar à vaga um carro em que ninguém entra de imediato (motor esperando).
 
-O jogador pensa com calma, mas cada erro custa. As três primeiras fases não têm horda.
+O jogador pensa com calma, mas cada erro custa. As três primeiras fases não têm horda, e nelas o jogo
+não fala de horda. Quando ela alcança a fila, ataca as pessoas e a partida acaba.
 
 Obstáculos, um de cada vez: zumbi parado bloqueando um carro, carro trancado com chave em outro carro,
 sobrevivente com cor escondida, barricada.
@@ -57,7 +58,9 @@ Retrato, um toque, jogável com uma mão. Topo: fase e horda. Meio: fila e vagas
 Cada cor tem também um símbolo, para daltônicos.
 
 ## 7. Arte e som
-Cartunesco, sem sangue, para manter a classificação etária baixa. Buzina, motor, gemidos e comemoração.
+Realista, em 3D visto de cima (decidido em 30/12/2026, depois do primeiro teste). Sem sangue: no ataque da horda as
+pessoas caem, e a classificação etária precisa ser refeita com isso em mente. Os lugares de cada veículo aparecem no
+teto e vão sendo ocupados. Origem dos modelos e sons em [CREDITOS.md](CREDITOS.md).
 
 ## 8. Idiomas (decidido)
 Inglês, português do Brasil e espanhol (latino-americano, proposta), desde o primeiro lançamento.
@@ -66,7 +69,7 @@ Inglês, português do Brasil e espanhol (latino-americano, proposta), desde o p
 - Nome, descrição e capturas da loja nos três idiomas.
 
 ## 9. Técnica
-- Unity 6 LTS, 2D (proposta).
+- Unity 6 LTS, cenário 3D com painel desenhado por código.
 - Fases como dados (ScriptableObject ou JSON): grade, carros, fila e horda.
 - **Verificador de fases** que confirma que cada uma tem solução.
 - Regras separadas da interface, com testes automáticos.

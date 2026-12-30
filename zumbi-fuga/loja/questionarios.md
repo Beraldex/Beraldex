@@ -8,9 +8,9 @@ Valem para a versão 1.0: anúncio com recompensa, sem compras, sem conta e sem 
 | Pergunta | Resposta |
 |---|---|
 | Categoria | Jogo, quebra-cabeça |
-| Violência | De desenho/fantasia, leve: zumbis perseguem, ninguém se machuca na tela |
+| Violência | Realista, sem sangue: se a horda alcança a fila, zumbis atacam pessoas e elas caem |
 | Sangue | Não |
-| Medo ou terror | Leve, em tom cômico |
+| Medo ou terror | Moderado: zumbis, gritos e gemidos |
 | Sexo, nudez, palavrões, drogas | Não |
 | Jogos de azar, itens aleatórios pagos | Não |
 | Usuários conversam ou trocam conteúdo | Não |

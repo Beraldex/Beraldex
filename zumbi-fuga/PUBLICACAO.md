@@ -5,7 +5,7 @@ Os nomes de menus das lojas e do Unity mudam com o tempo; confira na tela.
 ## A. No computador (uma vez)
 1. Instalar o Unity Hub e o **Unity 6 LTS**, marcando **Android Build Support** (com SDK, NDK e OpenJDK)
    e, se for usar Mac, **iOS Build Support**.
-2. Criar um projeto **2D** e copiar `unity/Assets/_Game` para `Assets`.
+2. No Hub, adicionar a pasta `unity` como projeto.
 3. Menu **Fuga Lotada → 1. Configurar projeto**.
 4. Apertar **Play** e seguir o roteiro de testes abaixo.
 
@@ -45,7 +45,7 @@ Os nomes de menus das lojas e do Unity mudam com o tempo; confira na tela.
 - Textos e imagens: `loja/`. Capturas de tela: tirar do jogo rodando.
 - Política de privacidade: preencher `privacidade.html` e publicar num endereço público.
 - Público-alvo: declarar **13 anos ou mais** (incluir crianças traz regras bem mais rígidas para anúncios).
-- Classificação etária: violência de desenho, sem sangue.
+- Classificação etária: violência contra pessoas em estilo realista, sem sangue. Responder ao questionário de novo com o visual atual.
 - Dados (com AdMob): declarar ID de publicidade, localização aproximada, interações e diagnósticos,
   usados para publicidade. Conferir a lista atual que o Google publica para o SDK.
 - "Contém anúncios": sim.

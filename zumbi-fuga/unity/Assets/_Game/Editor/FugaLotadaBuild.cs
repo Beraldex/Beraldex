@@ -51,6 +51,27 @@ namespace FugaLotada.EditorTools
         [MenuItem("Fuga Lotada/4. Gerar projeto Xcode (iPhone)")]
         public static void BuildIos() => Build(BuildTarget.iOS, "Builds/iOS", false);
 
+        [MenuItem("Fuga Lotada/5. Gerar versão para Windows (teste no PC)")]
+        public static void BuildWindows()
+        {
+            Configure();
+            // Janela em pé, como um celular.
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.defaultScreenWidth = 506;
+            PlayerSettings.defaultScreenHeight = 900;
+            PlayerSettings.resizableWindow = true;
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = "Builds/Windows/FugaLotada.exe",
+                target = BuildTarget.StandaloneWindows64
+            });
+            Debug.Log($"Fuga Lotada: build {report.summary.result} para Windows");
+            // Na linha de comando, a falha precisa aparecer no código de saída.
+            if (Application.isBatchMode && report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                EditorApplication.Exit(1);
+        }
+
         static void Build(BuildTarget target, string path, bool bundle)
         {
             Configure();
