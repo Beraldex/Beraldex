@@ -16,6 +16,16 @@ namespace FugaLotada.Core
             { "feedback_failed", new[] { "It was not sent. Your text is saved. Check your connection and try again.", "Não foi enviado. Seu texto está guardado. Confira a internet e tente de novo.", "No se envió. Tu texto está guardado. Revisa la conexión e inténtalo de nuevo." } },
             { "thanks", new[] { "Thank you!", "Obrigado!", "¡Gracias!" } },
             { "thanks_info", new[] { "Your message was sent. It helps make the game better.", "Sua mensagem foi enviada. Ela ajuda a melhorar o jogo.", "Tu mensaje fue enviado. Ayuda a mejorar el juego." } },
+            // erros e uso
+            { "data", new[] { "Help fix the game", "Ajude a corrigir o jogo", "Ayuda a corregir el juego" } },
+            { "data_info", new[] {
+                "May the game send its creator the errors that happen, the levels you play, and your device and browser type?\n\nA random number tells one player from another. No name, contact or location. The data goes to a Google form.",
+                "O jogo pode enviar ao criador os erros que acontecerem, as fases que você joga e o tipo de aparelho e navegador?\n\nUm número aleatório separa um jogador do outro. Nada de nome, contato ou localização. Os dados vão para um formulário do Google.",
+                "¿Puede el juego enviar a su creador los errores que ocurran, los niveles que juegas y el tipo de dispositivo y navegador?\n\nUn número aleatorio distingue a cada jugador. Sin nombre, contacto ni ubicación. Los datos van a un formulario de Google." } },
+            { "data_yes", new[] { "Allow", "Pode enviar", "Permitir" } },
+            { "data_no", new[] { "Do not send", "Não enviar", "No enviar" } },
+            { "data_on", new[] { "Usage data: on", "Dados de uso: ligados", "Datos de uso: sí" } },
+            { "data_off", new[] { "Usage data: off", "Dados de uso: desligados", "Datos de uso: no" } },
             // partida
             { "hint_key", new[] { "Few spots left: free the car that carries the key", "Poucas vagas: solte logo o carro que leva a chave", "Quedan pocos lugares: saca ya el auto que lleva la llave" } },
             { "hint_last", new[] { "Last spot! Some cars would leave you stuck. Think ahead", "Última vaga! Alguns carros travariam tudo. Pense uma jogada à frente", "¡Último lugar! Algunos autos te dejarían atascado. Piensa una jugada más" } },
@@ -189,7 +199,7 @@ namespace FugaLotada.Core
             { "recovered", new[] { "Profile recovered", "Perfil recuperado", "Perfil recuperado" } },
             { "metrics_on", new[] { "Usage counts on this device: on", "Contagens de uso neste aparelho: ligadas", "Conteos de uso en este dispositivo: activados" } },
             { "metrics_off", new[] { "Usage counts on this device: off", "Contagens de uso neste aparelho: desligadas", "Conteos de uso en este dispositivo: desactivados" } },
-            { "metrics_info", new[] { "Never sent anywhere. Retries {0}, quits {1}, next levels {2}, weekly boards {3}, challenges opened {4} and finished {5}, share screens {6}, invites accepted {7}", "Nunca são enviadas. Novas tentativas {0}, desistências {1}, próximas fases {2}, tabuleiros da semana {3}, desafios abertos {4} e concluídos {5}, telas de compartilhar {6}, convites aceitos {7}", "Nunca se envían. Reintentos {0}, abandonos {1}, siguientes niveles {2}, tableros semanales {3}, desafíos abiertos {4} y terminados {5}, pantallas de compartir {6}, invitaciones aceptadas {7}" } },
+            { "metrics_info", new[] { "These counts stay on this device. Retries {0}, quits {1}, next levels {2}, weekly boards {3}, challenges opened {4} and finished {5}, share screens {6}, invites accepted {7}", "Estas contagens ficam só neste aparelho. Novas tentativas {0}, desistências {1}, próximas fases {2}, tabuleiros da semana {3}, desafios abertos {4} e concluídos {5}, telas de compartilhar {6}, convites aceitos {7}", "Estos conteos quedan solo en este dispositivo. Reintentos {0}, abandonos {1}, siguientes niveles {2}, tableros semanales {3}, desafíos abiertos {4} y terminados {5}, pantallas de compartir {6}, invitaciones aceptadas {7}" } },
             { "delete", new[] { "Delete my online profile", "Apagar meu perfil online", "Borrar mi perfil en línea" } },
             { "delete_sure", new[] { "Delete the profile, scores, friendships and challenges from the server? This cannot be undone. Your campaign stays on this device.", "Apagar do servidor o perfil, as pontuações, as amizades e os desafios? Não dá para desfazer. Sua campanha continua neste aparelho.", "¿Borrar del servidor el perfil, los puntajes, las amistades y los desafíos? No se puede deshacer. Tu campaña sigue en este dispositivo." } },
             { "conflict", new[] { "There are two different saves. Which one do you want to keep? The other stays in a backup on this device.", "Há dois progressos diferentes. Qual você quer manter? O outro fica guardado neste aparelho.", "Hay dos progresos distintos. ¿Cuál quieres conservar? El otro queda guardado en este dispositivo." } },

@@ -27,6 +27,7 @@ namespace FugaLotada.Game
         void Retry()
         {
             metrics.Count("retry");
+            Dados.Event($"denovo:{DataLevel}:{DataPoint}");
             if (mode == Mode.Campaign) Load(levelNumber);
             else if (mode == Mode.Special) StartSpecial();
             else Play(board, mode);
@@ -36,6 +37,7 @@ namespace FugaLotada.Game
         void Leave()
         {
             if (mode == Mode.Campaign && !(finished && game.Status == GameStatus.Won) && game.Moves.Count > 0) metrics.Quit(levelNumber);
+            if (game.Status != GameStatus.Won) Dados.Event($"saiu:{DataLevel}:{DataPoint}:{game.Moves.Count}toques");
             var from = mode;
             mode = Mode.Campaign;
             OpenMenu();

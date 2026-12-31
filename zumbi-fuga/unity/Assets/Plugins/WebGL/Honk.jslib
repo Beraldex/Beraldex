@@ -82,6 +82,11 @@ mergeInto(LibraryManager.library, {
   HonkFormState: function () { return HonkBox.state; },
   HonkFormClose__deps: ["$HonkBox"],
   HonkFormClose: function () { HonkBox.close(2); },
+  // Erros e uso: quem guarda e envia é a página (index.html), que também vê as falhas antes de o jogo abrir.
+  HonkDataState: function () { return window.honkDados ? window.honkDados.estado() : -1; },
+  HonkDataChoose: function (yes) { if (window.honkDados) window.honkDados.escolher(yes); },
+  HonkDataEvent: function (text) { if (window.honkDados) window.honkDados.evento(UTF8ToString(text)); },
+  HonkDataError: function (text) { if (window.honkDados) window.honkDados.erro("jogo", UTF8ToString(text)); },
   HonkAsk: function (title, value) {
     var answer = window.prompt(UTF8ToString(title), UTF8ToString(value)) || "";
     var size = lengthBytesUTF8(answer) + 1, buffer = _malloc(size);

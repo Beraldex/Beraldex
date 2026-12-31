@@ -35,6 +35,7 @@ dotnet test tests
   anúncio com recompensa (AdMob, com consentimento; simulado sem o plugin) e menu de build para celular.
 - Em teste local: ranking semanal e histórico, amigos e desafios, com servidor próprio. Veja [ONLINE.md](ONLINE.md).
 - Feedback: o botão do menu manda o texto para um formulário do Google. Endereço e campo ficam em `unity/Assets/StreamingAssets/feedback.txt`; arquivo vazio esconde o botão. No navegador não dá para saber se o formulário aceitou: depois de mudar o formulário, mande um teste.
+- Erros e uso (só navegador, com permissão do jogador): a página `WebGLTemplates/Honk/index.html` guarda e envia para outro formulário, definido em `StreamingAssets/dados.txt`; vazio desliga. Cada resposta é um JSON; uma repetição tem o mesmo `s` e `n`. Abra o site com `?teste=1` para marcar os seus acessos. Ao publicar, aumente o número em `VERSAO`.
 - Falta: testar no celular, contas nas lojas e no AdMob e capturas de tela.
 - De onde vieram os modelos e sons: [CREDITOS.md](CREDITOS.md).
 - Passo a passo até a loja: [PUBLICACAO.md](PUBLICACAO.md).

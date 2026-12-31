@@ -13,7 +13,7 @@ namespace FugaLotada.Game
     {
         const float Width = 1080f;
         enum Screens { Menu, Levels, Playing, Refuge, Missions, Join, Ranking, Week, Friends, Person, Profile, Invite, Duel, Share }
-        enum Info { None, Coins, Rules, Opinion, Thanks }
+        enum Info { None, Coins, Rules, Opinion, Thanks, Data }
 
         sealed class KeyFlight { public Vector3 From; public int To; public Color Color; public float Start; }
 
@@ -86,6 +86,7 @@ namespace FugaLotada.Game
             world = new Cenario { Sound = name => { if (screen == Screens.Playing) sfx.Play(name); } };
             refuge = new Refugio(world.Camera) { Sound = name => sfx.Play(name) };
             OpenMenu();
+            Dados.Watch();
             StartOnline();
             StartOpinion();
         }
@@ -132,6 +133,7 @@ namespace FugaLotada.Game
             lastStatus = status;
             finished = status != GameStatus.Playing;
             finishedAt = Time.unscaledTime;
+            if (finished) DataEnd();
             if (status == GameStatus.Won)
             {
                 sfx.Play("vitoria");
@@ -238,7 +240,8 @@ namespace FugaLotada.Game
             tutorials.Clear();
             foreach (var key in kind == Mode.Campaign ? TutorialsFor(levelNumber) : TutorialsOutside(level)) tutorials.Enqueue(key);
             tutorial = tutorials.Count > 0 ? tutorials.Dequeue() : null;
-            bannerAt = Time.unscaledTime;
+            bannerAt = playedFrom = Time.unscaledTime;
+            Dados.Event("comecou:" + DataLevel);
             PlayerPrefs.Save();
         }
 
@@ -327,6 +330,7 @@ namespace FugaLotada.Game
             else if (info == Info.Rules) DrawRules();
             else if (info == Info.Opinion) DrawOpinion();
             else if (info == Info.Thanks) DrawThanks();
+            else if (info == Info.Data) DrawData();
         }
 
         void CreateStyles()
@@ -426,6 +430,7 @@ namespace FugaLotada.Game
                 world.Reset(game);
             }
 
+            DrawDataButton(new Rect(290, y + 795, 500, 80));
             DrawOpinionButton(new Rect(220, y + 690, 640, 90));
 
             string[] names = { "English", "Português", "Español" };
@@ -1288,7 +1293,7 @@ namespace FugaLotada.Game
             if (Button(new Rect(box.x + 45, box.yMax - 165, 330, 130), T("replay"))) { Retry(); return; }
             if (Button(new Rect(box.x + 395, box.yMax - 165, 520, 130), T(more ? "next" : "levels"), action))
             {
-                if (more) { metrics.Count("next"); Load(levelNumber + 1); }
+                if (more) { metrics.Count("next"); Dados.Event("proxima:" + DataLevel); Load(levelNumber + 1); }
                 else { OpenMenu(); screen = Screens.Levels; }
             }
         }
