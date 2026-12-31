@@ -40,7 +40,7 @@ static class Bot
     }
 
     static bool CanMove(GameState game, int id) =>
-        !game.HasLeft(id) && !game.IsLocked(id) && !game.HasZombie(id) && game.IsExitClear(id);
+        !game.HasLeft(id) && !game.IsLocked(id) && !game.HasZombie(id) && !game.IsGated(id) && game.IsExitClear(id);
 
     static double Search(GameState game, int depth)
     {
@@ -62,6 +62,9 @@ static class Bot
         if (game.Status != GameStatus.Playing) return -10000;
         int empty = 0;
         foreach (var p in game.Slots) empty += game.Level.Cars[p.CarId].Capacity - p.Filled;
+        // Alarme prestes a disparar preocupa.
+        foreach (var car in game.Level.Cars)
+            if (game.HasAlarm(car.Id) && car.AlarmAt - game.CarsLeft <= 2) empty += 6;
         return game.Boarded * 0.5 - game.Horde * 10 - game.Slots.Count * 8 - empty * 0.5;
     }
 }

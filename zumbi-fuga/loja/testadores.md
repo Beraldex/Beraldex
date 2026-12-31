@@ -1,7 +1,7 @@
 # Testadores
 
 ## 1. Mensagem de convite (pode mandar já)
-> Oi! Estou criando um jogo de celular: **Fuga Lotada**, um quebra-cabeça de carros com zumbis. 🧟🚗
+> Oi! Estou criando um jogo de celular: **Honk of the Dead**, um quebra-cabeça de carros com zumbis. 🧟🚗
 > Preciso de 12 pessoas com **celular Android** para testar antes do lançamento. É grátis.
 > O que eu peço: instalar pelo link que vou mandar, **continuar inscrito por 14 dias seguidos**,
 > jogar um pouco de vez em quando e responder um formulário rápido.

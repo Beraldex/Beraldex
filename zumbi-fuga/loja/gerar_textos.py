@@ -1,7 +1,7 @@
 # Gera TEXTOS.md e confere os limites de caracteres das lojas.
 L = {
  "Inglês (en-US)": dict(
-  name="Packed Escape: Zombie Jam", subtitle="Color car puzzle vs. horde",
+  name="Honk of the Dead: Zombie Jam", subtitle="Color car puzzle vs. horde",
   short="Free the right cars, save the survivors and escape before the zombies arrive!",
   promo="The parking lot is jammed and the horde is coming. Pick the right car and get everyone out!",
   keywords="parking,puzzle,color,sort,traffic,survival,escape,bus,brain,logic,offline",
@@ -16,18 +16,20 @@ HOW TO PLAY
 • Keep quiet: honks and idling engines attract zombies
 
 FEATURES
-• 100 levels, no timer: think at your own pace
+• 1000 levels, no timer: think at your own pace
 • Rebuild the refuge with the survivors you rescue
 • Coins, win streaks and a daily gift
-• Locked cars, clinging zombies and hidden colors
+• 15 places, from the supermarket to the snowy mountain
+• Locked cars, clinging zombies, alarms, gates and storms
+• Flares, barricades and extinguishers against the horde
 • Undo, extra spot and shout for survivors when you get stuck
-• Symbols on every color, to help color-blind players
+• Optional color symbols, to help color-blind players
 • Ads only when you choose to watch one
 • English, Portuguese and Spanish
 
 Can you get everyone out?"""),
  "Português (pt-BR)": dict(
-  name="Fuga Lotada: Zumbis", subtitle="Puzzle de carros coloridos",
+  name="Honk of the Dead: Zumbis", subtitle="Puzzle de carros coloridos",
   short="Libere os carros certos, salve os sobreviventes e fuja antes dos zumbis!",
   promo="O estacionamento travou e a horda está chegando. Escolha o carro certo e tire todos dali!",
   keywords="estacionamento,quebra-cabeça,cores,trânsito,sobrevivência,fuga,ônibus,lógica,offline",
@@ -42,18 +44,20 @@ COMO JOGAR
 • Faça silêncio: buzina e motor parado atraem zumbis
 
 DESTAQUES
-• 100 fases sem cronômetro: pense no seu ritmo
+• 1000 fases sem cronômetro: pense no seu ritmo
 • Reconstrua o refúgio com os sobreviventes resgatados
 • Moedas, vitórias seguidas e prêmio diário
-• Carros trancados, zumbis agarrados e cores escondidas
+• 15 lugares, do supermercado à montanha nevada
+• Carros trancados, zumbis agarrados, alarmes, portões e tempestades
+• Sinalizador, barricada e extintor contra a horda
 • Desfazer, vaga extra e chamar sobreviventes quando travar
-• Um símbolo em cada cor, para ajudar daltônicos
+• Símbolos nas cores (opcional), para daltônicos
 • Anúncios só quando você escolher assistir
 • Português, inglês e espanhol
 
 Você consegue tirar todo mundo dali?"""),
  "Espanhol (es-419)": dict(
-  name="Escape Repleto: Zombis", subtitle="Puzzle de autos de colores",
+  name="Honk of the Dead: Zombis", subtitle="Puzzle de autos de colores",
   short="¡Libera los autos correctos, salva a los supervivientes y escapa de los zombis!",
   promo="El estacionamiento está atascado y la horda se acerca. ¡Elige bien el auto y saca a todos!",
   keywords="estacionamiento,rompecabezas,colores,tráfico,supervivencia,fuga,autobús,lógica,offline",
@@ -68,12 +72,14 @@ CÓMO JUGAR
 • Silencio: las bocinas y los motores encendidos atraen zombis
 
 CARACTERÍSTICAS
-• 100 niveles sin cronómetro: piensa a tu ritmo
+• 1000 niveles sin cronómetro: piensa a tu ritmo
 • Reconstruye el refugio con los supervivientes rescatados
 • Monedas, rachas de victorias y premio diario
-• Autos cerrados, zombis aferrados y colores ocultos
+• 15 lugares, del supermercado a la montaña nevada
+• Autos cerrados, zombis aferrados, alarmas, portones y tormentas
+• Bengalas, barricadas y extintores contra la horda
 • Deshacer, lugar extra y llamar supervivientes cuando te atasques
-• Un símbolo en cada color, para ayudar a personas daltónicas
+• Símbolos en los colores (opcional), para daltónicos
 • Anuncios solo cuando tú decidas verlos
 • Español, inglés y portugués
 
@@ -91,5 +97,5 @@ for lang, t in L.items():
         n = len(t[key])
         assert n <= limit, (lang, key, n, limit)
         out += [f"**{label}** ({n}/{limit})", "", "```", t[key], "```", ""]
-open("TEXTOS.md", "w").write("\n".join(out))
+open("TEXTOS.md", "w", encoding="utf-8").write("\n".join(out))
 print({l: {k: len(v) for k, v in t.items()} for l, t in L.items()})

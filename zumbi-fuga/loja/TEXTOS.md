@@ -7,10 +7,10 @@ falante nativo e confirmar que o jogo final tem tudo o que a descrição promete
 
 ## Inglês (en-US)
 
-**Nome (Google Play e Apple)** (25/30)
+**Nome (Google Play e Apple)** (28/30)
 
 ```
-Packed Escape: Zombie Jam
+Honk of the Dead: Zombie Jam
 ```
 
 **Descrição curta (Google Play)** (77/80)
@@ -37,7 +37,7 @@ The parking lot is jammed and the horde is coming. Pick the right car and get ev
 parking,puzzle,color,sort,traffic,survival,escape,bus,brain,logic,offline
 ```
 
-**Descrição completa (as duas)** (851/4000)
+**Descrição completa (as duas)** (973/4000)
 
 ```
 The parking lot is jammed. The survivors are waiting. And the horde is getting closer.
@@ -51,12 +51,14 @@ HOW TO PLAY
 • Keep quiet: honks and idling engines attract zombies
 
 FEATURES
-• 100 levels, no timer: think at your own pace
+• 1000 levels, no timer: think at your own pace
 • Rebuild the refuge with the survivors you rescue
 • Coins, win streaks and a daily gift
-• Locked cars, clinging zombies and hidden colors
+• 15 places, from the supermarket to the snowy mountain
+• Locked cars, clinging zombies, alarms, gates and storms
+• Flares, barricades and extinguishers against the horde
 • Undo, extra spot and shout for survivors when you get stuck
-• Symbols on every color, to help color-blind players
+• Optional color symbols, to help color-blind players
 • Ads only when you choose to watch one
 • English, Portuguese and Spanish
 
@@ -65,10 +67,10 @@ Can you get everyone out?
 
 ## Português (pt-BR)
 
-**Nome (Google Play e Apple)** (19/30)
+**Nome (Google Play e Apple)** (24/30)
 
 ```
-Fuga Lotada: Zumbis
+Honk of the Dead: Zumbis
 ```
 
 **Descrição curta (Google Play)** (72/80)
@@ -95,7 +97,7 @@ O estacionamento travou e a horda está chegando. Escolha o carro certo e tire t
 estacionamento,quebra-cabeça,cores,trânsito,sobrevivência,fuga,ônibus,lógica,offline
 ```
 
-**Descrição completa (as duas)** (891/4000)
+**Descrição completa (as duas)** (1004/4000)
 
 ```
 O estacionamento está lotado. Os sobreviventes estão esperando. E a horda está cada vez mais perto.
@@ -109,12 +111,14 @@ COMO JOGAR
 • Faça silêncio: buzina e motor parado atraem zumbis
 
 DESTAQUES
-• 100 fases sem cronômetro: pense no seu ritmo
+• 1000 fases sem cronômetro: pense no seu ritmo
 • Reconstrua o refúgio com os sobreviventes resgatados
 • Moedas, vitórias seguidas e prêmio diário
-• Carros trancados, zumbis agarrados e cores escondidas
+• 15 lugares, do supermercado à montanha nevada
+• Carros trancados, zumbis agarrados, alarmes, portões e tempestades
+• Sinalizador, barricada e extintor contra a horda
 • Desfazer, vaga extra e chamar sobreviventes quando travar
-• Um símbolo em cada cor, para ajudar daltônicos
+• Símbolos nas cores (opcional), para daltônicos
 • Anúncios só quando você escolher assistir
 • Português, inglês e espanhol
 
@@ -123,10 +127,10 @@ Você consegue tirar todo mundo dali?
 
 ## Espanhol (es-419)
 
-**Nome (Google Play e Apple)** (22/30)
+**Nome (Google Play e Apple)** (24/30)
 
 ```
-Escape Repleto: Zombis
+Honk of the Dead: Zombis
 ```
 
 **Descrição curta (Google Play)** (79/80)
@@ -153,7 +157,7 @@ El estacionamiento está atascado y la horda se acerca. ¡Elige bien el auto y s
 estacionamiento,rompecabezas,colores,tráfico,supervivencia,fuga,autobús,lógica,offline
 ```
 
-**Descrição completa (as duas)** (916/4000)
+**Descrição completa (as duas)** (1025/4000)
 
 ```
 El estacionamiento está repleto. Los supervivientes esperan. Y la horda está cada vez más cerca.
@@ -167,12 +171,14 @@ CÓMO JUGAR
 • Silencio: las bocinas y los motores encendidos atraen zombis
 
 CARACTERÍSTICAS
-• 100 niveles sin cronómetro: piensa a tu ritmo
+• 1000 niveles sin cronómetro: piensa a tu ritmo
 • Reconstruye el refugio con los supervivientes rescatados
 • Monedas, rachas de victorias y premio diario
-• Autos cerrados, zombis aferrados y colores ocultos
+• 15 lugares, del supermercado a la montaña nevada
+• Autos cerrados, zombis aferrados, alarmas, portones y tormentas
+• Bengalas, barricadas y extintores contra la horda
 • Deshacer, lugar extra y llamar supervivientes cuando te atasques
-• Un símbolo en cada color, para ayudar a personas daltónicas
+• Símbolos en los colores (opcional), para daltónicos
 • Anuncios solo cuando tú decidas verlos
 • Español, inglés y portugués
 

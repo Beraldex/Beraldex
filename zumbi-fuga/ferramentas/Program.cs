@@ -12,7 +12,9 @@ static double Target(int n)
 {
     if (n <= 3) return 1.0;
     if (LevelGenerator.IsHard(n - 1)) return 0.95;                 // respiro
-    double t = n <= 10 ? 0.95
+    // Depois da fase 100, a dificuldade sobe dentro de cada dezena e volta a aliviar na seguinte.
+    double t = n > 100 ? 0.80 - n % 10 * 0.02 - Math.Min(0.08, n / 1000.0 * 0.08) - (LevelGenerator.IsHard(n) ? 0.12 : 0)
+        : n <= 10 ? 0.95
         : n <= 20 ? 0.90 - (n - 10) * 0.01
         : n <= 40 ? 0.80 - (n - 20) * 0.005
         : n <= 70 ? 0.70 - (n - 40) * 0.0033
@@ -54,9 +56,9 @@ static void Report()
 {
     // Amostra diferente da usada na calibração.
     var rates = Enumerable.Range(1, LevelGenerator.LevelCount).AsParallel().AsOrdered()
-        .Select(n => Bot.WinRate(LevelGenerator.Generate(n), 100, 7)).ToArray();
+        .Select(n => Bot.WinRate(LevelGenerator.Generate(n), 60, 7)).ToArray();
     for (int i = 0; i < rates.Length; i += 10)
-        Console.WriteLine($"{i + 1,3}-{i + 10,3}: " + string.Join(" ", rates.Skip(i).Take(10).Select(r => $"{r * 100,3:0}")));
+        Console.WriteLine($"{i + 1,4}-{i + 10,4}: " + string.Join(" ", rates.Skip(i).Take(10).Select(r => $"{r * 100,3:0}")));
     var off = rates.Select((r, i) => Math.Abs(r - Target(i + 1))).ToArray();
     Console.WriteLine($"erro médio {off.Average() * 100:0.0} pontos; fases a mais de 20 pontos do alvo: {off.Count(e => e > 0.2)}");
 }

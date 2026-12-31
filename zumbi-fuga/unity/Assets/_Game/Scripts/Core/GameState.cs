@@ -3,8 +3,11 @@ using System.Collections.Generic;
 
 namespace FugaLotada.Core
 {
-    public enum TapResult { Ignored, Moved, Blocked, NoSlot, Locked, Zombie }
+    public enum TapResult { Ignored, Moved, Blocked, NoSlot, Locked, Zombie, Gate }
     public enum GameStatus { Playing, Won, LostJam, LostHorde }
+
+    /// <summary>Itens contra os zumbis: afasta a horda, segura os próximos barulhos, derruba quem está nos carros.</summary>
+    public enum Item { Flare, Barricade, Spray }
 
     public struct Parked
     {
@@ -15,16 +18,42 @@ namespace FugaLotada.Core
     public sealed class GameState
     {
         public const int BaseSlots = 4;
+        public const int AlarmNoise = 2, FlarePush = 3, BarricadeShield = 2;
 
         public readonly Level Level;
         readonly List<int> queue;
         readonly bool[] left;                 // carros que já saíram do estacionamento
         readonly List<Parked> slots = new List<Parked>();
-        readonly Stack<Snapshot> history = new Stack<Snapshot>();
+        readonly List<Snapshot> history = new List<Snapshot>();
 
         public int Boarded { get; private set; }  // posição atual na fila
         public int Horde { get; private set; }
+        /// <summary>Quantos barulhos a barricada ainda segura.</summary>
+        public int Shield { get; private set; }
+        /// <summary>Vagas desenhadas, contando a interditada.</summary>
         public int SlotCount { get; private set; }
+        public bool SlotClosed => CarsLeft < Level.SlotOpensAt;
+        public int OpenSlots => SlotCount - (SlotClosed ? 1 : 0);
+        /// <summary>O trovão abafa o barulho da próxima jogada.</summary>
+        public bool Thunder => Level.ThunderEvery > 0 && (CarsLeft + 1) % Level.ThunderEvery == 0;
+        /// <summary>Quantos barulhos ainda cabem antes do ataque.</summary>
+        public int NoiseLeft => Level.HordeLimit == 0 ? int.MaxValue : Math.Max(0, Level.HordeLimit - Horde) + Shield;
+        /// <summary>Carros seguidos que saíram e pegaram alguém na hora. Conta por jogada, não por tempo.</summary>
+        public int Combo { get; private set; }
+        public int BestCombo { get; private set; }
+        /// <summary>Moedas dos combos desta partida, pagas na vitória.</summary>
+        public int ComboCoins { get; private set; }
+        /// <summary>De onde veio o barulho que atraiu a horda, para explicar as estrelas.</summary>
+        public int HonkNoise { get; private set; }
+        public int WaitNoise { get; private set; }
+        public int AlarmNoiseMade { get; private set; }
+        public int MaxComboCoins => 30;
+        /// <summary>Ajudas e itens usados nesta partida.</summary>
+        public int Helps { get; private set; }
+        bool zombiesGone;
+
+        /// <summary>Moedas que o combo rende a cada carro: nada até 2, depois 1, 2, 3 e 4.</summary>
+        public static int CoinsFor(int combo) => Math.Max(0, Math.Min(4, combo - 2));
         public IReadOnlyList<Parked> Slots => slots;
         public bool CanUndo => history.Count > 0;
         public bool ExtraSlotUsed => SlotCount > Level.Slots;
@@ -34,6 +63,12 @@ namespace FugaLotada.Core
         public readonly List<int> LastBoardings = new List<int>();
         /// <summary>Carros que lotaram e partiram na última jogada.</summary>
         public readonly List<int> LastDepartures = new List<int>();
+        /// <summary>Alarmes que dispararam na última jogada.</summary>
+        public readonly List<int> LastAlarms = new List<int>();
+        /// <summary>O trovão abafou o barulho da última jogada.</summary>
+        public bool LastMuffled { get; private set; }
+        /// <summary>A barricada segurou barulho na última jogada.</summary>
+        public bool LastShielded { get; private set; }
         public int QueueLength => queue.Count;
         public int ColorAt(int index) => queue[index];
         public int CarsLeft { get; private set; }
@@ -47,7 +82,13 @@ namespace FugaLotada.Core
             return key >= 0 && !left[key];
         }
 
-        public bool HasZombie(int carId) => CarsLeft < Level.Cars[carId].ZombieUntil;
+        public bool HasZombie(int carId) => !zombiesGone && CarsLeft < Level.Cars[carId].ZombieUntil;
+
+        /// <summary>A saída do carro dá para o portão que ainda está fechado.</summary>
+        public bool IsGated(int carId) => CarsLeft < Level.GateUntil && Level.Cars[carId].Facing == Level.GateSide;
+
+        /// <summary>O alarme ainda vai disparar se o carro não sair a tempo.</summary>
+        public bool HasAlarm(int carId) => !left[carId] && CarsLeft < Level.Cars[carId].AlarmAt;
 
         public GameState(Level level)
         {
@@ -64,7 +105,7 @@ namespace FugaLotada.Core
                 if (Boarded == queue.Count) return GameStatus.Won;
                 if (Level.HordeLimit > 0 && Horde >= Level.HordeLimit) return GameStatus.LostHorde;
                 // Quem podia embarcar já embarcou, então vagas cheias significam travamento.
-                return slots.Count >= SlotCount ? GameStatus.LostJam : GameStatus.Playing;
+                return slots.Count >= OpenSlots ? GameStatus.LostJam : GameStatus.Playing;
             }
         }
 
@@ -82,6 +123,17 @@ namespace FugaLotada.Core
             return true;
         }
 
+        /// <summary>O primeiro carro no caminho da saída, ou -1.</summary>
+        public int Blocker(int carId)
+        {
+            foreach (var step in Level.Cars[carId].ExitPath(Level.Width, Level.Height))
+                foreach (var car in Level.Cars)
+                    if (!left[car.Id])
+                        foreach (var c in car.Cells())
+                            if (c.X == step.X && c.Y == step.Y) return car.Id;
+            return -1;
+        }
+
         public TapResult Tap(int carId)
         {
             ClearEvents();
@@ -89,23 +141,79 @@ namespace FugaLotada.Core
 
             if (IsLocked(carId)) return TapResult.Locked;
             if (HasZombie(carId)) return TapResult.Zombie;
+            if (IsGated(carId)) return TapResult.Gate;
 
+            bool thunder = Thunder;
             if (!IsExitClear(carId))
             {
                 Save();
-                Horde++; // a buzina atrai zumbis
+                Combo = 0;
+                if (thunder) LastMuffled = true;
+                else HonkNoise += AddNoise(1); // a buzina atrai zumbis
                 return TapResult.Blocked;
             }
-            if (slots.Count >= SlotCount) return TapResult.NoSlot;
+            if (slots.Count >= OpenSlots) return TapResult.NoSlot;
 
             Save();
             left[carId] = true;
             CarsLeft++;
             slots.Add(new Parked { CarId = carId });
             bool waited = Board(carId);
+            Combo = waited ? 0 : Combo + 1;
+            BestCombo = Math.Max(BestCombo, Combo);
+            ComboCoins = Math.Min(MaxComboCoins, ComboCoins + CoinsFor(Combo));
             // Motor ligado esperando passageiro também atrai zumbis.
-            if (waited && Status != GameStatus.Won) Horde++;
+            if (waited && Status != GameStatus.Won)
+            {
+                if (thunder) LastMuffled = true;
+                else WaitNoise += AddNoise(1);
+            }
+            foreach (var car in Level.Cars)
+                if (car.AlarmAt == CarsLeft && !left[car.Id])
+                {
+                    LastAlarms.Add(car.Id);
+                    AlarmNoiseMade += AddNoise(AlarmNoise);
+                }
             return TapResult.Moved;
+        }
+
+        /// <summary>Retorna quanto barulho chegou à horda.</summary>
+        int AddNoise(int amount)
+        {
+            int before = Horde;
+            for (int i = 0; i < amount; i++)
+                if (Shield > 0) { Shield--; LastShielded = true; }
+                else Horde++;
+            return Horde - before;
+        }
+
+        public bool CanUse(Item item)
+        {
+            if (Status != GameStatus.Playing) return false;
+            if (item == Item.Flare) return Level.HordeLimit > 0 && Horde > 0;
+            if (item == Item.Barricade) return Level.HordeLimit > 0 && Shield == 0;
+            foreach (var car in Level.Cars) if (!left[car.Id] && HasZombie(car.Id)) return true;
+            return false;
+        }
+
+        /// <summary>Usa um item. O efeito continua valendo mesmo se jogadas anteriores forem desfeitas.</summary>
+        public bool Use(Item item)
+        {
+            if (!CanUse(item)) return false;
+            Helps++;
+            ClearEvents();
+            if (item == Item.Spray) { zombiesGone = true; return true; }
+            if (item == Item.Flare)
+            {
+                Horde = Math.Max(0, Horde - FlarePush);
+                foreach (var s in history) s.Horde = Math.Max(0, s.Horde - FlarePush);
+            }
+            else
+            {
+                Shield += BarricadeShield;
+                foreach (var s in history) s.Shield += BarricadeShield;
+            }
+            return true;
         }
 
         /// <summary>Embarca a fila. Retorna true se ninguém entrou no carro recém-chegado.</summary>
@@ -146,6 +254,7 @@ namespace FugaLotada.Core
             ClearEvents();
             Save();
             CallUsed = true;
+            Helps++;
             foreach (var parked in slots)
             {
                 var car = Level.Cars[parked.CarId];
@@ -169,7 +278,9 @@ namespace FugaLotada.Core
         public bool Undo()
         {
             if (history.Count == 0) return false;
-            var s = history.Pop();
+            Helps++;
+            var s = history[history.Count - 1];
+            history.RemoveAt(history.Count - 1);
             ClearEvents();
             s.Left.CopyTo(left, 0);
             CarsLeft = s.CarsLeft;
@@ -179,6 +290,13 @@ namespace FugaLotada.Core
             slots.AddRange(s.Slots);
             Boarded = s.Boarded;
             Horde = s.Horde;
+            Shield = s.Shield;
+            Combo = s.Combo;
+            BestCombo = s.BestCombo;
+            ComboCoins = s.ComboCoins;
+            HonkNoise = s.HonkNoise;
+            WaitNoise = s.WaitNoise;
+            AlarmNoiseMade = s.AlarmNoiseMade;
             return true;
         }
 
@@ -186,6 +304,7 @@ namespace FugaLotada.Core
         {
             if (ExtraSlotUsed || Status == GameStatus.Won) return false;
             SlotCount++;
+            Helps++;
             return true;
         }
 
@@ -193,24 +312,33 @@ namespace FugaLotada.Core
         {
             LastBoardings.Clear();
             LastDepartures.Clear();
+            LastAlarms.Clear();
+            LastMuffled = LastShielded = false;
         }
 
-        void Save() => history.Push(new Snapshot
+        void Save() => history.Add(new Snapshot
         {
             Left = (bool[])left.Clone(),
             Queue = queue.ToArray(),
             CarsLeft = CarsLeft,
             Slots = slots.ToArray(),
             Boarded = Boarded,
-            Horde = Horde
+            Horde = Horde,
+            Shield = Shield,
+            Combo = Combo,
+            BestCombo = BestCombo,
+            ComboCoins = ComboCoins,
+            HonkNoise = HonkNoise,
+            WaitNoise = WaitNoise,
+            AlarmNoiseMade = AlarmNoiseMade
         });
 
-        struct Snapshot
+        sealed class Snapshot
         {
             public bool[] Left;
             public Parked[] Slots;
             public int[] Queue;
-            public int Boarded, Horde, CarsLeft;
+            public int Boarded, Horde, CarsLeft, Shield, Combo, BestCombo, ComboCoins, HonkNoise, WaitNoise, AlarmNoiseMade;
         }
     }
 }

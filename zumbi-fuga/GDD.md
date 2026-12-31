@@ -1,6 +1,6 @@
-# Fuga Lotada — documento de design
+# Honk of the Dead — documento de design
 
-> Nome provisório. Quebra-cabeça de estacionamento com zumbis, para Android e iPhone, feito em Unity.
+> Chamava-se "Fuga Lotada" até 30/12/2026. Quebra-cabeça de estacionamento com zumbis, para Android e iPhone, feito em Unity.
 > Substitui o foco em tower defense (`../zumbi-td`, mantido como referência).
 
 ## 1. Ideia
@@ -24,22 +24,55 @@ A horda avança **com o barulho**, não pelo relógio:
 O jogador pensa com calma, mas cada erro custa. As três primeiras fases não têm horda, e nelas o jogo
 não fala de horda. Quando ela alcança a fila, ataca as pessoas e a partida acaba.
 
-Obstáculos, um de cada vez: zumbi parado bloqueando um carro, carro trancado com chave em outro carro,
-sobrevivente com cor escondida, barricada.
+Quem estiver no caminho de um carro é atropelado: voa, cai e depois se levanta. É só espetáculo e missão; a horda
+continua dependendo apenas do barulho.
+
+Os zumbis chegam andando pelos fundos, pela calçada, pelas ruas laterais e por trás do estacionamento.
+Quando faltam dois barulhos para o ataque, a tela ganha uma borda vermelha, a luz vira sirene e a música muda;
+com um só, tudo fica mais forte.
+
+Desafios, todos contados por carros que saem, nunca por tempo: carro trancado com chave em outro carro, zumbi em
+cima de um carro, carro misterioso (cinza até a saída ficar livre), alarme que dispara e vale 2 barulhos, portão que fecha um dos lados, vaga de
+embarque interditada e tempestade, em que o trovão abafa o barulho do próximo carro.
+
+## Itens contra a horda
+| Item | O que faz | Preço | Aparece na fase |
+|---|---|---|---|
+| Sinalizador | a horda recua 3 barulhos | 60 | 5 |
+| Barricada | segura os próximos 2 barulhos | 40 | 8 |
+| Extintor | derruba os zumbis de cima dos carros | 70 | 13 |
+
+Cada um chega com duas unidades de presente. Desfazer uma jogada não desfaz o item usado.
+
+## Combos
+Cada carro que sai e já embarca alguém aumenta o combo; um que espera vazio zera. Vale a ordem, não o tempo.
+2 Boa!, 3 Combo x3, 4 Excelente!, 5 Fuga perfeita!, 6 ou mais Imparável! Rende 1 a 4 moedas por carro, até 30
+por fase; repetir a fase só paga a melhora.
 
 ## 4. Ajudas
 Desfazer (30 moedas), vaga extra (80) e chamar a fila (100). Sem moedas, a ajuda sai por um anúncio.
 Toda fase é vencível sem elas.
 
 ## Progressão e recompensas
-- **100 fases.** A cada 10, uma **difícil** (recompensa em dobro), seguida de uma de respiro.
+- **1000 fases.** A cada 10, uma **difícil** (recompensa em dobro), seguida de uma de respiro.
 - **Novidades:** horda (4), cores escondidas (6), cadeado (9), zumbi (12), carro misterioso (25),
-  só 3 vagas (40), estacionamento maior (60) e noite fechada (80).
-- **Estrelas:** 3 sem barulho além do necessário, 2 com até dois a mais, 1 com mais que isso.
+  alarme (32), só vans e ônibus (37), só 3 vagas (40), portão (48), vaga interditada (57), estacionamento maior (60),
+  tempestade (66), só carros pequenos (72) e noite fechada (80). Depois disso, as fases misturam até quatro desafios.
+- **Estacionamento gigante:** toda fase terminada em 5, a partir da 15: até 9x12, com 5 ou 6 vagas.
+- **Cenários:** 15, um novo a cada 10 fases, com clima variado: supermercado, hospital, posto, centro, base militar,
+  aeroporto, porto, cidade tomada, estrada de evacuação, zona de resgate, deserto, praia, montanha, cemitério, floresta.
+- **Estrelas:** 3 sem barulho além do necessário, 2 com até dois a mais, 1 com mais que isso. A tela de vitória
+  mostra o barulho feito, a meta e uma dica sobre o que tirou a estrela.
 - **Moedas:** 10 + 5 por estrela na primeira vitória; melhorar estrelas paga a diferença.
 - **Vitórias seguidas:** até +10 moedas. Abandonar uma partida começada zera.
 - **Prêmio diário:** 20 a 100 moedas em dias consecutivos.
 - **Refúgio:** 12 construções liberadas pelo total de sobreviventes resgatados, cada uma com 50 moedas.
+  Depois da última, um reforço de 100 moedas a cada 1000 resgatados. É um acampamento 3D vivo: o território cresce em
+  quatro etapas, cada construção surge animada, há gente passeando, trabalhando na horta, crianças brincando, guarda na
+  torre, dia e noite pelo relógio do jogador. Tocar nas pessoas e nas construções dá resposta.
+- **Missões:** três abertas por vez, oito tipos que crescem a cada volta (`Core/Missions.cs`), 40 a 80 moedas.
+  Contam só em fases vencidas pela primeira vez, sem prazo e sem punição; o pagamento é automático na vitória.
+- **Baú de suprimentos:** abre a cada 5 fases novas, com 40 moedas e um item.
 
 ## Dificuldade calibrada
 Cada fase foi ajustada com um jogador simulado (`ferramentas/`), sem usar ajudas. Alvo de vitórias: quase 100%
@@ -55,12 +88,12 @@ queixa forte no celular; falta confirmar isso no gênero Car Jam.
 
 ## 6. Tela e controles
 Retrato, um toque, jogável com uma mão. Topo: fase e horda. Meio: fila e vagas. Baixo: estacionamento e ajudas.
-Cada cor tem também um símbolo, para daltônicos.
+No teto do veículo aparece só a seta de direção. Um símbolo por cor, para daltônicos, pode ser ligado no menu.
 
 ## 7. Arte e som
 Realista, em 3D visto de cima (decidido em 30/12/2026, depois do primeiro teste). Sem sangue: no ataque da horda as
-pessoas caem, e a classificação etária precisa ser refeita com isso em mente. Os lugares de cada veículo aparecem no
-teto e vão sendo ocupados. Origem dos modelos e sons em [CREDITOS.md](CREDITOS.md).
+pessoas caem, e a classificação etária precisa ser refeita com isso em mente. Os veículos têm o teto aberto: os bancos
+e os passageiros sentados são vistos de cima. Origem dos modelos e sons em [CREDITOS.md](CREDITOS.md).
 
 ## 8. Idiomas (decidido)
 Inglês, português do Brasil e espanhol (latino-americano, proposta), desde o primeiro lançamento.

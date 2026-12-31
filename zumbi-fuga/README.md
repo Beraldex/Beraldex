@@ -1,11 +1,12 @@
-# Fuga Lotada
+# Honk of the Dead
 
 Quebra-cabeça de estacionamento com zumbis. Planejamento em [GDD.md](GDD.md).
 
 ## Como abrir no Unity
 1. Instale o Unity Hub e o **Unity 6 LTS**.
 2. No Hub, **Add → Add project from disk** e escolha a pasta `unity`. A primeira abertura demora alguns minutos.
-3. Use o menu **Fuga Lotada → 1. Configurar projeto**. Para testar no PC, **5. Gerar versão para Windows**.
+3. Use o menu **Honk of the Dead → 1. Configurar projeto**. Para testar no PC, **5. Gerar versão para Windows**;
+   para o navegador, **6. Gerar versão para navegador** (precisa do módulo Web do Unity).
 4. Na janela Game, escolha uma proporção de retrato (por exemplo, 1080×1920).
 5. Aperte **Play** em qualquer cena.
 
@@ -29,9 +30,9 @@ dotnet test tests
 ```
 
 ## O que já tem e o que falta
-- Tem: 100 fases sempre vencíveis, moedas, prêmio diário, refúgio, obstáculos, 3 ajudas, cenário 3D realista,
-  sons e músicas gravados, 3 idiomas,
+- Tem: 1000 fases sempre vencíveis, 15 cenários 3D realistas com clima, 7 desafios, 3 ajudas, 3 itens contra a horda,
+  combos, moedas, prêmio diário, refúgio 3D vivo, missões, baú de suprimentos, sons e músicas gravados, 3 idiomas, versão para navegador,
   anúncio com recompensa (AdMob, com consentimento; simulado sem o plugin) e menu de build para celular.
-- Falta: testar no celular, contas nas lojas e no AdMob, capturas de tela e ajuste de dificuldade.
+- Falta: testar no celular, contas nas lojas e no AdMob e capturas de tela.
 - De onde vieram os modelos e sons: [CREDITOS.md](CREDITOS.md).
 - Passo a passo até a loja: [PUBLICACAO.md](PUBLICACAO.md).

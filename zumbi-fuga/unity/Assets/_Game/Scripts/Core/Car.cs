@@ -24,6 +24,8 @@ namespace FugaLotada.Core
         public int ZombieUntil;
         /// <summary>A cor só aparece quando a saída fica livre.</summary>
         public bool Mystery;
+        /// <summary>Alarme: dispara se o carro ainda estiver aqui quando este número de carros tiver saído. 0 = sem alarme.</summary>
+        public int AlarmAt;
 
         static readonly int[] Dx = { 0, 1, 0, -1 };
         static readonly int[] Dy = { -1, 0, 1, 0 };

@@ -19,28 +19,50 @@ namespace FugaLotada.Game
         public float RestYaw = 180;
         public bool Dead { get; private set; }
 
-        readonly Transform body, hips, leftArm, rightArm;
+        readonly Transform body, hips, leftArm, rightArm, leftLeg, rightLeg, head;
         readonly Animation animation;
         readonly List<Material> clothes = new List<Material>();
         readonly GameObject disc, symbol;
         readonly Vector3 hipsRest;
         string playing;
         float diedAt, reach;
-        public bool Reaching;
 
-        public Pessoa(string model, bool zombie, Transform parent, int seed)
+        // Atropelado: voa, cai, fica no chão e se levanta.
+        enum Fall { None, Flying, Down, Rising }
+        Fall fall;
+        Vector3 flight;
+        float fallAt, tumble, spin, lie, limp;
+        const float Gravity = 22, RiseTime = .95f;
+        public bool Fallen => fall != Fall.None;
+        public bool Flying => fall == Fall.Flying;
+        /// <summary>Acabou de bater no chão neste quadro.</summary>
+        public bool Landed { get; private set; }
+        /// <summary>Curvado para a frente, de 0 a 1, como quem trabalha na terra.</summary>
+        public float Stoop;
+        /// <summary>Altura do chão em cada ponto.</summary>
+        public static System.Func<Vector3, float> Ground = _ => 0;
+        public bool Reaching;
+        /// <summary>A horda está perto: ninguém fica calmo na fila.</summary>
+        public bool Worried;
+
+        /// <summary>natural: com as roupas de sempre, sem a cor do grupo. child: criança.</summary>
+        public Pessoa(string model, bool zombie, Transform parent, int seed, bool natural = false, bool child = false)
         {
             Zombie = zombie;
             Female = model.StartsWith("Female");
             Go = new GameObject(model);
             Go.transform.SetParent(parent, false);
             // Um pouco maiores que na vida real, para se ver bem na tela do celular.
-            Go.transform.localScale = Vector3.one * (zombie ? 1.34f : 1.25f);
+            Go.transform.localScale = Vector3.one * (zombie ? 1.34f : child ? .74f : 1.25f);
             var instance = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("M/Pessoas/" + model), Go.transform, false);
             body = instance.transform;
             hips = Find(body, "Bip01");
             leftArm = Find(body, "Bip01 L UpperArm");
             rightArm = Find(body, "Bip01 R UpperArm");
+            leftLeg = Find(body, "Bip01 L Thigh");
+            rightLeg = Find(body, "Bip01 R Thigh");
+            head = Find(body, "Bip01 Head");
+            big = child ? 1.28f : 1;
             hipsRest = hips.localPosition;
 
             foreach (var r in instance.GetComponentsInChildren<Renderer>())
@@ -52,7 +74,7 @@ namespace FugaLotada.Game
                     var m = Modelos.Material("Pessoa", Modelos.Texture("M/Pessoas/" + name + "_color"), Color.white);
                     m.SetFloat("_Zumbi", zombie ? 1 : 0);
                     m.SetFloat("_Cutoff", name.EndsWith("opacity") ? .4f : 0);
-                    if (!zombie && name.EndsWith("body")) { clothes.Add(m); m.SetFloat("_Roupa", .9f); }
+                    if (!zombie && !natural && name.EndsWith("body")) { clothes.Add(m); m.SetFloat("_Roupa", .9f); }
                     materials[i] = m;
                 }
                 r.sharedMaterials = materials;
@@ -69,7 +91,7 @@ namespace FugaLotada.Game
                 : new[] { g + "idle_nervous_01", g + "idle_look_around_01", g + "idle_neutral_01", g + "run_fast_01", g + "walk_fast_01" })
                 Add(n);
 
-            if (!zombie)
+            if (!zombie && !natural)
             {
                 disc = Modelos.Mark("anel", Color.white, Go.transform, 0, .04f, 0, .95f, .95f);
                 symbol = Modelos.Mark("s0", Color.white, Go.transform, 0, .06f, .5f, .5f, .5f);
@@ -77,7 +99,7 @@ namespace FugaLotada.Game
             offset = seed * .37f;
         }
 
-        readonly float offset;
+        readonly float offset, big;
 
         void Add(string name)
         {
@@ -102,16 +124,23 @@ namespace FugaLotada.Game
         {
             foreach (var m in clothes) m.color = color;
             disc.GetComponent<Renderer>().sharedMaterial.color = color;
-            symbol.GetComponent<Renderer>().sharedMaterial.mainTexture = Modelos.Ui(symbolName);
+            hasSymbol = symbolName != null;
+            symbol.SetActive(hasSymbol);
+            if (hasSymbol) symbol.GetComponent<Renderer>().sharedMaterial.mainTexture = Modelos.Ui(symbolName);
         }
+
+        bool hasSymbol;
 
         public void Place(Vector3 p)
         {
+            fall = Fall.None;
+            limp = 0;
+            body.localPosition = Vector3.zero;
             Position = Target = p;
             Dead = Reaching = false;
             reach = 0;
             Yaw = RestYaw;
-            if (disc != null) { disc.SetActive(true); symbol.SetActive(true); }
+            if (disc != null) { disc.SetActive(true); symbol.SetActive(hasSymbol); }
             Go.SetActive(true);
             playing = null;
         }
@@ -122,6 +151,59 @@ namespace FugaLotada.Game
             Dead = true;
             diedAt = Time.unscaledTime;
             if (disc != null) { disc.SetActive(false); symbol.SetActive(false); }
+        }
+
+        /// <summary>Um carro bateu nele: sai voando na direção dada, gira no ar e cai de costas.</summary>
+        public void Hit(Vector3 speed)
+        {
+            fall = Fall.Flying;
+            flight = speed;
+            fallAt = Time.unscaledTime;
+            Yaw = Mathf.Atan2(-speed.x, -speed.z) * Mathf.Rad2Deg;
+            tumble = 0;
+            // Dá uma volta a mais quando a pancada é forte.
+            lie = speed.y > 6 ? -450 : -90;
+            spin = lie / Mathf.Max(.3f, 2 * speed.y / Gravity);
+            limp = 1;
+            Landed = false;
+        }
+
+        void UpdateFall(float dt)
+        {
+            Landed = false;
+            float t = Time.unscaledTime - fallAt, floor = Ground(Position);
+            if (fall == Fall.Flying)
+            {
+                flight.y -= Gravity * dt;
+                Position += flight * dt;
+                tumble = Mathf.Max(lie, tumble + spin * dt);
+                Play("m_idle_angry_01", 2.4f);
+                if (Position.y > floor || flight.y > 0) return;
+                Position.y = floor;
+                Landed = true;
+                if (flight.y < -4) { flight = new Vector3(flight.x * .5f, -flight.y * .28f, flight.z * .5f); return; }
+                fall = Fall.Down;
+                fallAt = Time.unscaledTime;
+            }
+            else if (fall == Fall.Down)
+            {
+                // Escorrega um pouco e fica estendido.
+                flight = Vector3.MoveTowards(new Vector3(flight.x, 0, flight.z), Vector3.zero, 14 * dt);
+                Position += flight * dt;
+                Position.y = Ground(Position);
+                tumble = Mathf.MoveTowards(tumble, lie, 700 * dt);
+                Play("m_idle_angry_01", .25f);
+                if (t < 1.5f + offset % 1) return;
+                fall = Fall.Rising;
+                fallAt = Time.unscaledTime;
+            }
+            else
+            {
+                Play("m_idle_angry_01", 1);
+                float e = Mathf.Clamp01(t / RiseTime);
+                tumble = -90 * (1 - e * e * (3 - 2 * e));
+                if (t >= RiseTime) { fall = Fall.None; tumble = 0; }
+            }
         }
 
         void Play(string name, float speed)
@@ -142,7 +224,8 @@ namespace FugaLotada.Game
         {
             if (!Go.activeSelf) return;
             string g = Female ? "f_" : "m_";
-            if (!Dead)
+            if (fall != Fall.None) UpdateFall(dt);
+            else if (!Dead)
             {
                 var d = Target - Position;
                 if (Moving)
@@ -156,6 +239,7 @@ namespace FugaLotada.Game
                 {
                     Yaw = Mathf.LerpAngle(Yaw, RestYaw, 1 - Mathf.Exp(-8 * dt));
                     if (Zombie) Play("m_idle_angry_01", Reaching ? 1.7f : .6f);
+                    else if (Worried) Play(g + "idle_nervous_01", 1.7f);
                     else Play(g + (offset % 1 < .4f ? "idle_nervous_01" : offset % 1 < .7f ? "idle_look_around_01" : "idle_neutral_01"), 1);
                 }
             }
@@ -170,17 +254,43 @@ namespace FugaLotada.Game
             var p = hips.localPosition;
             hips.localPosition = new Vector3(hipsRest.x, p.y, hipsRest.z);
 
-            float fall = Dead ? Mathf.Clamp01((Time.unscaledTime - diedAt) / .55f) : 0;
-            fall *= fall;
-            if (Dead && fall > .3f && animation.isPlaying) animation.Stop();
-            body.localRotation = Quaternion.Euler(-20 * fall, 0, (offset * 5 % 2 < 1 ? 84 : -84) * fall);
-            body.localPosition = new Vector3(0, .2f * fall, 0);
+            if (big != 1) head.localScale = Vector3.one * big;
+            float drop = Dead ? Mathf.Clamp01((Time.unscaledTime - diedAt) / .55f) : 0;
+            drop *= drop;
+            if (Dead && drop > .3f && animation.isPlaying) animation.Stop();
+            body.localRotation = Quaternion.Euler(-20 * drop + Stoop * 34, 0, (offset * 5 % 2 < 1 ? 84 : -84) * drop);
+            body.localPosition = new Vector3(0, .2f * drop, -.35f * Stoop);
+            limp = Mathf.MoveTowards(limp, fall == Fall.Flying || fall == Fall.Down ? 1 : 0, dt * 2.5f);
+            if (fall != Fall.None)
+            {
+                // Gira em volta do quadril, que baixa até o chão quando o corpo deita.
+                body.localRotation = Quaternion.Euler(tumble, 0, 0);
+                float flat = Mathf.Abs(Mathf.Sin(tumble * Mathf.Deg2Rad));
+                body.localPosition = Vector3.up * Mathf.Lerp(.95f, .2f, flat) - body.localRotation * Vector3.up * .95f;
+            }
+            if (limp > 0) Flail();
 
-            if (!Zombie) return;
+            if (!Zombie || fall == Fall.Flying || fall == Fall.Down) return;
             reach = Mathf.MoveTowards(reach, Reaching ? 1 : Moving ? .75f : .45f, dt * 3);
             float swing = Mathf.Sin(Time.unscaledTime * (Reaching ? 11 : 2.2f) + offset * 9) * (Reaching ? 22 : 7);
             Raise(leftArm, swing);
             Raise(rightArm, -swing);
+        }
+
+        /// <summary>Pernas e braços soltos: agitam no ar e ficam largados no chão.</summary>
+        void Flail()
+        {
+            float swing = fall == Fall.Flying ? Mathf.Sin(Time.unscaledTime * 19 + offset * 7) * 38 : 0, open = 24 + offset * 11 % 1 * 22;
+            var side = Go.transform.rotation * body.localRotation;
+            void Bend(Transform limb, float forward, float out_)
+            {
+                if (limb == null) return;
+                limb.rotation = Quaternion.AngleAxis(forward * limp, side * Vector3.right) * Quaternion.AngleAxis(out_ * limp, side * Vector3.forward) * limb.rotation;
+            }
+            Bend(leftLeg, swing - 12, -open * .7f);
+            Bend(rightLeg, -swing + 9, open * .55f);
+            Bend(leftArm, -swing * 1.4f, -open * 1.6f);
+            Bend(rightArm, swing * 1.4f, open * 1.9f);
         }
 
         void Raise(Transform arm, float swing)

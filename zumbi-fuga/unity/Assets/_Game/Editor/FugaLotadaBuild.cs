@@ -8,15 +8,15 @@ using UnityEngine;
 
 namespace FugaLotada.EditorTools
 {
-    /// <summary>Menu "Fuga Lotada": configura o projeto para celular e gera os arquivos das lojas.</summary>
+    /// <summary>Menu "Honk of the Dead": configura o projeto para celular e gera os arquivos das lojas.</summary>
     public static class FugaLotadaBuild
     {
         // O identificador é PERMANENTE depois da primeira publicação.
-        const string AppId = "com.beraldex.fugalotada";
+        const string AppId = "com.beraldex.honkofthedead";
         const string Company = "Beraldex";
         const string ScenePath = "Assets/_Game/Main.unity";
 
-        [MenuItem("Fuga Lotada/1. Configurar projeto")]
+        [MenuItem("Honk of the Dead/1. Configurar projeto")]
         public static void Configure()
         {
             if (!File.Exists(ScenePath))
@@ -28,7 +28,7 @@ namespace FugaLotada.EditorTools
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
 
             PlayerSettings.companyName = Company;
-            PlayerSettings.productName = "Fuga Lotada";
+            PlayerSettings.productName = "Honk of the Dead";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AppId);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, AppId);
@@ -39,19 +39,19 @@ namespace FugaLotada.EditorTools
             if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
 
             AssetDatabase.SaveAssets();
-            Debug.Log("Fuga Lotada: projeto configurado.");
+            Debug.Log("Honk of the Dead: projeto configurado.");
         }
 
-        [MenuItem("Fuga Lotada/2. Gerar APK de teste (Android)")]
+        [MenuItem("Honk of the Dead/2. Gerar APK de teste (Android)")]
         public static void BuildApk() => Build(BuildTarget.Android, "Builds/FugaLotada.apk", false);
 
-        [MenuItem("Fuga Lotada/3. Gerar AAB para o Google Play")]
+        [MenuItem("Honk of the Dead/3. Gerar AAB para o Google Play")]
         public static void BuildBundle() => Build(BuildTarget.Android, "Builds/FugaLotada.aab", true);
 
-        [MenuItem("Fuga Lotada/4. Gerar projeto Xcode (iPhone)")]
+        [MenuItem("Honk of the Dead/4. Gerar projeto Xcode (iPhone)")]
         public static void BuildIos() => Build(BuildTarget.iOS, "Builds/iOS", false);
 
-        [MenuItem("Fuga Lotada/5. Gerar versão para Windows (teste no PC)")]
+        [MenuItem("Honk of the Dead/5. Gerar versão para Windows (teste no PC)")]
         public static void BuildWindows()
         {
             Configure();
@@ -63,11 +63,34 @@ namespace FugaLotada.EditorTools
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },
-                locationPathName = "Builds/Windows/FugaLotada.exe",
+                locationPathName = "Builds/Windows/HonkOfTheDead.exe",
                 target = BuildTarget.StandaloneWindows64
             });
-            Debug.Log($"Fuga Lotada: build {report.summary.result} para Windows");
+            Debug.Log($"Honk of the Dead: build {report.summary.result} para Windows");
             // Na linha de comando, a falha precisa aparecer no código de saída.
+            if (Application.isBatchMode && report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                EditorApplication.Exit(1);
+        }
+
+        [MenuItem("Honk of the Dead/6. Gerar versão para navegador")]
+        public static void BuildWeb()
+        {
+            Configure();
+            PlayerSettings.WebGL.template = "PROJECT:Honk";
+            // O próprio jogo descompacta: funciona em qualquer hospedagem, sem configurar o servidor.
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true;
+            PlayerSettings.WebGL.dataCaching = true;
+            PlayerSettings.WebGL.nameFilesAsHashes = true;
+            // Formato de textura dos celulares; no computador o Unity converte ao abrir.
+            EditorUserBuildSettings.webGLBuildSubtarget = WebGLTextureSubtarget.ASTC;
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = "Builds/Web",
+                target = BuildTarget.WebGL
+            });
+            Debug.Log($"Honk of the Dead: build {report.summary.result} para navegador");
             if (Application.isBatchMode && report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
                 EditorApplication.Exit(1);
         }
@@ -90,7 +113,7 @@ namespace FugaLotada.EditorTools
                 locationPathName = path,
                 target = target
             });
-            Debug.Log($"Fuga Lotada: build {report.summary.result} em {path}");
+            Debug.Log($"Honk of the Dead: build {report.summary.result} em {path}");
         }
     }
 }

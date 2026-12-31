@@ -29,6 +29,24 @@ namespace FugaLotada.Game
         public static Material Material(string shader, Texture2D texture, Color color) =>
             new Material(Shader.Find("Fuga/" + shader)) { mainTexture = texture, color = color };
 
+        static readonly Dictionary<string, Material> skins = new Dictionary<string, Material>();
+        static readonly Dictionary<Color, Material> paints = new Dictionary<Color, Material>();
+
+        /// <summary>Material dos objetos de cenário, dividido entre as cópias para desenhar mais rápido.</summary>
+        public static Material Skin(string path)
+        {
+            if (!skins.TryGetValue(path, out var m))
+                skins[path] = m = new Material(Shader.Find("Fuga/Objeto")) { mainTexture = Texture("M/" + path), color = Color.white, enableInstancing = true };
+            return m;
+        }
+
+        /// <summary>Tinta de chão de uma cor só.</summary>
+        public static Material Paint(Color c)
+        {
+            if (!paints.TryGetValue(c, out var m)) paints[c] = m = new Material(Shader.Find("Fuga/Marca")) { mainTexture = Texture2D.whiteTexture, color = c, renderQueue = 2990 };
+            return m;
+        }
+
         public static Mesh Load(string path)
         {
             if (!meshes.TryGetValue(path, out var mesh))

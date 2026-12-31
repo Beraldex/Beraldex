@@ -6,19 +6,19 @@ Os nomes de menus das lojas e do Unity mudam com o tempo; confira na tela.
 1. Instalar o Unity Hub e o **Unity 6 LTS**, marcando **Android Build Support** (com SDK, NDK e OpenJDK)
    e, se for usar Mac, **iOS Build Support**.
 2. No Hub, adicionar a pasta `unity` como projeto.
-3. Menu **Fuga Lotada → 1. Configurar projeto**.
+3. Menu **Honk of the Dead → 1. Configurar projeto**.
 4. Apertar **Play** e seguir o roteiro de testes abaixo.
 
 ## B. Roteiro de teste
 - [ ] Nenhum erro vermelho no console.
 - [ ] Carros, zumbis e sobreviventes aparecem (não quadrados brancos).
-- [ ] Os símbolos ● ■ ★ ◆ ✚ ♣ e as setas aparecem.
+- [ ] As setas aparecem no teto; com "Símbolos nas cores" ligado no menu, cada cor ganha o seu símbolo.
 - [ ] Toque responde no carro certo.
 - [ ] Animações fluidas; som e música agradáveis; botão de som silencia os dois.
 - [ ] Os três idiomas cabem nos botões.
 - [ ] Desfazer, Vaga extra e Chamar funcionam depois do anúncio simulado.
 - [ ] Fases 1, 9, 12, 20, 25, 40 e 60: dificuldade adequada.
-- [ ] Refúgio, moedas, prêmio diário e janela de vitória aparecem certos.
+- [ ] Refúgio 3D (fluido no celular), missões, baú, moedas, prêmio diário e janela de vitória aparecem certos.
 - [ ] No celular: nada escondido pelo entalhe; botão voltar do Android vai ao menu.
 
 ## C. Anúncios (AdMob)
@@ -33,13 +33,13 @@ Os nomes de menus das lojas e do Unity mudam com o tempo; confira na tela.
 ## D. Android
 1. Em **Project Settings → Player → Publishing Settings**, criar a chave de assinatura (keystore).
    Guardar o arquivo e as senhas em lugar seguro, fora do GitHub.
-2. **Fuga Lotada → 2** para instalar o APK no seu celular. **Fuga Lotada → 3** para o arquivo da loja.
+2. **Honk of the Dead → 2** para instalar o APK no seu celular. **Honk of the Dead → 3** para o arquivo da loja.
 3. Play Console (US$ 25): criar o app, subir o AAB no **teste fechado**.
 4. Conta pessoal nova: 12 testadores por 14 dias seguidos. **Comece a juntar os testadores já.**
 
 ## E. iPhone
 1. Apple Developer Program (US$ 99 por ano).
-2. **Fuga Lotada → 4**, abrir no Xcode (num Mac), assinar e enviar. Testar pelo TestFlight.
+2. **Honk of the Dead → 4**, abrir no Xcode (num Mac), assinar e enviar. Testar pelo TestFlight.
 
 ## F. Fichas das lojas
 - Textos e imagens: `loja/`. Capturas de tela: tirar do jogo rodando.
