@@ -43,6 +43,9 @@ namespace FugaLotada.Core
         public static Score ScoreOf(GameState game) => game.Status != GameStatus.Won ? default
             : new Score { Stars = game.Stars, Combo = game.BestCombo, Quiet = Math.Max(0, game.Level.Par - game.Horde) };
 
+        /// <summary>O teto de pontos do tabuleiro: nenhuma partida passa dele, e nem todo tabuleiro permite chegar lá.</summary>
+        public static int Ceiling(Level level) => new Score { Stars = 3, Combo = level.Cars.Length, Quiet = level.Par }.Total;
+
         /// <summary>Impressão digital do tabuleiro, para recusar partidas de um tabuleiro diferente.</summary>
         public static string Print(Level level)
         {

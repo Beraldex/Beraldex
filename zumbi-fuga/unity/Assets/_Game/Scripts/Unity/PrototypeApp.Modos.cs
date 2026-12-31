@@ -119,6 +119,7 @@ namespace FugaLotada.Game
             var go = new Rect(box.x + 395, box.yMax - 165, 520, 130);
             var style = new GUIStyle(action) { fontSize = 54 };
             if (mode == Mode.Practice) { if (Button(go, T("publish"), style)) CreateDuel(); }
+            else if (mode == Mode.Challenge && !result.IsNull && IsDraw(result)) { if (Button(go, T("rematch"), style)) { Leave(); Rematch(); } }
             else if (Button(go, T(mode == Mode.Weekly ? "week_t" : "duel"), style)) Leave();
         }
 

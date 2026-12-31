@@ -162,6 +162,7 @@ namespace FugaLotada.Game
         {
             switch (screen)
             {
+                case var _ when typing != null: typing = null; return true;
                 case Screens.Join: screen = beforeJoin; if (screen == Screens.Invite) reload?.Invoke(); return true;
                 case Screens.Week: case Screens.Friends: OpenRanking(); return true;
                 case Screens.Person: case Screens.Profile: case Screens.Duel: OpenFriends(); return true;
@@ -224,12 +225,12 @@ namespace FugaLotada.Game
         void Scroll(Rect view, Func<float, float> draw)
         {
             var e = Event.current;
-            if (view.Contains(e.mousePosition))
+            if (GUI.enabled && view.Contains(e.mousePosition))
             {
                 if (e.type == EventType.ScrollWheel) { scroll += e.delta.y * 30; e.Use(); }
                 if (e.type == EventType.MouseDown) { dragFrom = e.mousePosition; scrollFrom = scroll; dragging = false; }
             }
-            if (e.type == EventType.MouseDrag && view.Contains(dragFrom) && scrollMax > 0)
+            if (GUI.enabled && e.type == EventType.MouseDrag && view.Contains(dragFrom) && scrollMax > 0)
             {
                 // Arrastar rola e desiste do botão que estava sob o dedo.
                 if (Mathf.Abs(e.mousePosition.y - dragFrom.y) > 18) dragging = true;
@@ -530,12 +531,16 @@ namespace FugaLotada.Game
         {
             Header("friends");
             var me = online.Me;
+            // Com a janela do código aberta, nada atrás dela recebe toques.
+            bool enabled = GUI.enabled;
+            GUI.enabled = enabled && typing == null;
             if (Button(new Rect(40, 58, 84, 84), "")) { screen = Screens.Profile; scroll = 0; return; }
             Avatar(new Rect(50, 68, 64, 64), me);
             if (Button(new Rect(50, 175, 485, 120), T("invite"), new GUIStyle(action) { fontSize = 50 })) ShareInvite();
             if (Button(new Rect(545, 175, 485, 120), T("enter_code"))) AskCode(false);
             if (Ready(640)) Scroll(new Rect(30, 320, Width - 60, height - 320 - 215), DrawFriendList);
             BackButton();
+            GUI.enabled = enabled;
             DrawTyping();
         }
 
@@ -554,7 +559,7 @@ namespace FugaLotada.Game
                 var other = Rival(d);
                 if (other.IsNull) Icon(Around(new Vector2(62, r.center.y), 76), "alvo"); else Avatar(Around(new Vector2(62, r.center.y), 76), other["who"].IsNull ? other : other["who"]);
                 Text(new Rect(120, y + 6, w - 420, 52), other.IsNull ? T("duel") : other["who"].IsNull ? other["nick"].Text : other["who"]["nick"].Text, left);
-                Text(new Rect(120, y + 56, w - 420, 46), d["status"].Text == "open" ? T("duel_left", Span(Left(d["expires"].Long))) : T("duel_over"), new GUIStyle(left) { fontSize = 32 }, Soft);
+                Text(new Rect(120, y + 56, w - 420, 46), BoardName(d) + ". " + (d["status"].Text == "open" ? T("duel_left", Span(Left(d["expires"].Long))) : T("duel_over")), new GUIStyle(left) { fontSize = 32 }, Soft);
                 Text(new Rect(w - 420, y, 400, 112), DuelStatus(d), new GUIStyle(small) { alignment = TextAnchor.MiddleRight }, new Color(1, .85f, .45f));
                 y += 122;
             }
@@ -628,9 +633,16 @@ namespace FugaLotada.Game
             typing = null;
             if (string.IsNullOrEmpty(text)) return;
             string code = OnlineClient.Clean(text);
-            if (code.Length != (typingRecovery ? 20 : OnlineClient.CodeLength)) { Toast(T("code_bad")); return; }
+            if (code.Length != (typingRecovery ? 20 : OnlineClient.CodeLength)) { Toast(T(OnlineClient.CodesIn(text).Count > 1 ? "code_many" : "code_bad")); return; }
             if (!typingRecovery) { OpenInvite(code); return; }
             Do(d => online.Recover(code, d), "recovered", OpenProfileAfterRecovery);
+        }
+
+        /// <summary>De um texto colado, mostra no campo só o código que ele traz.</summary>
+        string Pasted(string text)
+        {
+            string code = OnlineClient.Clean(text);
+            return code.Length == (typingRecovery ? 20 : OnlineClient.CodeLength) ? code : (text ?? "").Replace("\r", "").Replace('\n', ' ').Trim();
         }
 
         void OpenProfileAfterRecovery() { Go(Screens.Profile); online.SaveOn = true; online.SyncSave(); }
@@ -642,12 +654,14 @@ namespace FugaLotada.Game
             var box = new Rect(60, height * .22f, Width - 120, 480);
             GUI.Box(box, GUIContent.none, panel);
             Text(new Rect(box.x + 40, box.y + 30, box.width - 80, 90), T("code_ask"), label);
-            var field = new GUIStyle(label) { fontSize = 52, wordWrap = false };
+            var field = new GUIStyle(label) { fontSize = 52, wordWrap = false, clipping = TextClipping.Clip };
             Slab(new Rect(box.x + 40, box.y + 140, box.width - 260, 110), new Color(.02f, .03f, .04f, 1));
             GUI.SetNextControlName("codigo");
-            typing = GUI.TextField(new Rect(box.x + 50, box.y + 145, box.width - 280, 100), typing, 200, field);
+            string before = typing;
+            typing = GUI.TextField(new Rect(box.x + 50, box.y + 145, box.width - 280, 100), typing, 600, field);
+            if (typing.Length > before.Length + 1) typing = Pasted(typing);
             GUI.FocusControl("codigo");
-            if (Button(new Rect(box.xMax - 210, box.y + 140, 170, 110), T("paste"))) typing = GUIUtility.systemCopyBuffer;
+            if (Button(new Rect(box.xMax - 210, box.y + 140, 170, 110), T("paste"))) typing = Pasted(GUIUtility.systemCopyBuffer);
             if (Button(new Rect(box.x + 40, box.y + 300, 380, 130), T("cancel"))) { typing = null; return; }
             if (Button(new Rect(box.x + 440, box.y + 300, box.width - 480, 130), T("open"), action)) Typed(typing);
         }
@@ -790,11 +804,31 @@ namespace FugaLotada.Game
         static Json Rival(Json d) => d["results"].Items.FirstOrDefault(r => !r["me"].Bool && (d["mine"].Bool || d["rematch"].Bool || r["owner"].Bool))
             ?? (d["rematch"].Bool ? d[d["mine"].Bool ? "to" : "from"] : Json0);
 
+        /// <summary>De onde veio o tabuleiro do desafio.</summary>
+        string BoardName(Json d) => T(d["seed"].Int < 0 ? "board_level" : d["rematch"].Bool ? "board_rematch" : "board_week", d["number"].Int);
+
+        readonly Dictionary<Board, int> ceilings = new Dictionary<Board, int>();
+
+        /// <summary>A marca é a maior que o tabuleiro permite? Então só dá para igualar.</summary>
+        bool IsTop(Json d, int score)
+        {
+            if (d["rules"].Int != Boards.Rules) return false;
+            var on = new Board(d["number"].Int, d["seed"].Int);
+            if (!ceilings.TryGetValue(on, out int top)) ceilings[on] = top = Boards.Ceiling(on.Build());
+            return score >= top;
+        }
+
+        static bool IsDraw(Json d)
+        {
+            Json me = Mine(d)["part"], theirs = Rival(d)["part"];
+            return !me.IsNull && !theirs.IsNull && me["score"].Int == theirs["score"].Int;
+        }
+
         string DuelStatus(Json d)
         {
             Json me = Mine(d)["part"], other = Rival(d);
             var theirs = other["part"];
-            if (me.IsNull && !theirs.IsNull) return T("duel_target", theirs["score"].Int);
+            if (me.IsNull && !theirs.IsNull) return T(IsTop(d, theirs["score"].Int) ? "duel_match" : "duel_target", theirs["score"].Int);
             if (theirs.IsNull) return T("duel_wait");
             int a = me["score"].Int, b = theirs["score"].Int;
             return a > b ? T("duel_win") : a < b ? T("duel_lose", other["who"]["nick"].Text) : T("duel_draw");
@@ -807,7 +841,7 @@ namespace FugaLotada.Game
             {
                 var d = data;
                 bool open = d["status"].Text == "open", mineOnly = d["mine"].Bool && !d["rematch"].Bool, fits = d["rules"].Int == Boards.Rules;
-                Text(new Rect(60, 150, Width - 120, 60), open ? T("duel_left", Span(Left(d["expires"].Long))) : T(d["status"].Text == "revoked" ? "e_revoked" : "duel_over"), small, Soft);
+                Text(new Rect(60, 150, Width - 120, 60), BoardName(d) + ". " + (open ? T("duel_left", Span(Left(d["expires"].Long))) : T(d["status"].Text == "revoked" ? "e_revoked" : "duel_over")), small, Soft);
                 Text(new Rect(40, 220, Width - 80, 100), DuelStatus(d), new GUIStyle(title) { fontSize = 78 }, Orange);
                 Side(new Rect(50, 350, 480, 600), T("you"), online.Me, Mine(d));
                 var rival = Rival(d);
@@ -816,21 +850,38 @@ namespace FugaLotada.Game
                 Text(new Rect(80, 970, Width - 160, 170), T(fits ? "duel_rule" : "e_version"), small, fits ? Soft : new Color(1, .7f, .4f));
 
                 float y = 1160;
-                if (open && !mineOnly && fits && Button(new Rect(190, y, 700, 140), T(Mine(d).IsNull ? "duel_play" : "replay"), action))
-                {
-                    var board = new Board(d["number"].Int, d["seed"].Int);
-                    if (Boards.Print(board.Build()) != d["print"].Text) Toast(T("e_version"));
-                    else { Play(board, Mode.Challenge); return; }
-                }
-                if (open && mineOnly && Button(new Rect(190, y, 700, 140), T("share"), action)) { OpenShare(DuelMessage(Mine(d)["part"]["combo"].Int, d), d["url"].Text, d["code"].Text, () => OpenDuel(duelCode)); return; }
-                if (!Mine(d).IsNull && !rival["part"].IsNull && Button(new Rect(190, y + 160, 700, 115), T("rematch")))
-                {
-                    string key = "revanche-" + duelCode + "-" + online.Me["nick"].Text;
-                    online.Rematch(duelCode, key, a => { if (a.Ok) { OpenDuel(a.Data["code"].Text); Toast(T("rematch_ready")); } else Toast(T(ErrorKey(a.Error))); });
-                }
+                // No empate o próximo passo é um tabuleiro novo; tentar de novo só aparece se ainda der para passar a marca.
+                bool draw = IsDraw(d);
+                if (draw && Button(new Rect(190, y, 700, 140), T("rematch_new"), new GUIStyle(action) { fontSize = 54 })) Rematch();
+                if (draw && open && !mineOnly && fits && !IsTop(d, Mine(d)["part"]["score"].Int) && Button(new Rect(190, y + 160, 700, 115), T("replay"))) { PlayDuel(d); return; }
+                if (draw && open && mineOnly && Button(new Rect(190, y + 160, 700, 115), T("share"))) { ShareDuel(d); return; }
+                if (!draw && open && !mineOnly && fits && Button(new Rect(190, y, 700, 140), T(Mine(d).IsNull ? "duel_play" : "replay"), action)) { PlayDuel(d); return; }
+                if (!draw && open && mineOnly && Button(new Rect(190, y, 700, 140), T("share"), action)) { ShareDuel(d); return; }
+                if (!draw && !Mine(d).IsNull && !rival["part"].IsNull && Button(new Rect(190, y + 160, 700, 115), T("rematch"))) Rematch();
                 if (open && d["mine"].Bool && Button(new Rect(190, y + 290, 700, 95), T("cancel"), new GUIStyle(button) { fontSize = 38 })) { string code = duelCode; Do(x => online.Revoke(code, x), "done", OpenFriends); }
             }
             BackButton();
+        }
+
+        /// <summary>Pede um tabuleiro novo contra a mesma pessoa. Pedir de novo devolve a mesma revanche.</summary>
+        void Rematch()
+        {
+            string key = "revanche-" + duelCode + "-" + online.Me["nick"].Text;
+            online.Rematch(duelCode, key, a => { if (a.Ok) { OpenDuel(a.Data["code"].Text); Toast(T("rematch_ready")); } else Toast(T(ErrorKey(a.Error))); });
+        }
+
+        void PlayDuel(Json d)
+        {
+            var on = new Board(d["number"].Int, d["seed"].Int);
+            if (Boards.Print(on.Build()) != d["print"].Text) Toast(T("e_version"));
+            else Play(on, Mode.Challenge);
+        }
+
+        void ShareDuel(Json d)
+        {
+            var part = Mine(d)["part"];
+            var level = new Board(d["number"].Int, d["seed"].Int).Build();
+            OpenShare(DuelMessage(level, part["combo"].Int, part["score"].Int), d["url"].Text, d["code"].Text, () => OpenDuel(duelCode));
         }
 
         void Side(Rect box, string name, Json who, Json result)
@@ -868,12 +919,12 @@ namespace FugaLotada.Game
             var on = board;
             Go(Screens.Share);
             shareCode = "";
-            Fetch(d => online.Challenge(duelKey, on, played, d), () => OpenShare(T("msg_duel", played.QueueLength, played.BestCombo), data["url"].Text, data["code"].Text, BackToGame));
+            Fetch(d => online.Challenge(duelKey, on, played, d), () => OpenShare(DuelMessage(played.Level, played.BestCombo, Boards.ScoreOf(played).Total), data["url"].Text, data["code"].Text, BackToGame));
         }
 
         void BackToGame() { if (mode == Mode.Practice) Leave(); else screen = Screens.Playing; }
 
-        string DuelMessage(int combo, Json d) => T("msg_duel", new Board(d["number"].Int, d["seed"].Int).Build().Queue.Length, combo);
+        string DuelMessage(Level level, int combo, int score) => T(score >= Boards.Ceiling(level) ? "msg_duel_top" : "msg_duel", level.Queue.Length, combo);
 
         // ---------------------------------------------------------------- compartilhar
 
@@ -937,7 +988,9 @@ namespace FugaLotada.Game
             Text(new Rect(100, 830, Width - 200, 100), T(LocalServer ? "share_local" : "share_info"), small, LocalServer ? new Color(1, .8f, .3f) : Soft);
             string whole = shareText + "\n" + shareLink + "\n" + T("share_code", shareCode);
             if (Button(new Rect(190, 960, 700, 150), T("share"), action)) { shared = true; Partilha.Share(whole); }
-            if (Button(new Rect(190, 1135, 700, 120), T("copy"))) { shared = true; Partilha.Copy(whole); }
+            var half = new GUIStyle(button) { fontSize = 40 };
+            if (Button(new Rect(190, 1135, 342, 120), T("copy_code"), half)) { shared = true; Partilha.Copy(shareCode); }
+            if (Button(new Rect(548, 1135, 342, 120), T("copy_all"), half)) { shared = true; Partilha.Copy(whole); }
             if (shared && Partilha.Now != Partilha.State.Waiting)
             {
                 var s = Partilha.Now;

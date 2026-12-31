@@ -231,22 +231,61 @@ namespace FugaLotada.Online
         public void ChallengeOf(string code, Action<Answer> done) => Call("GET", "challenges/" + Clean(code), null, done);
         public void Rematch(string code, string key, Action<Answer> done) => Call("POST", "challenges/" + Clean(code) + "/rematch", Json.Write("key", key), done);
 
-        /// <summary>Aceita o código digitado com espaços, traços, minúsculas ou o link inteiro. Vazio se não parece um código.</summary>
+        /// <summary>
+        /// Aceita o código digitado com espaços, traços ou minúsculas, o link ou a mensagem inteira do jogo.
+        /// Vazio se não parece um código ou se o texto traz códigos diferentes.
+        /// </summary>
         public static string Clean(string text)
         {
             text = (text ?? "").Trim();
-            int slash = text.LastIndexOf("/c/", StringComparison.OrdinalIgnoreCase), query = text.IndexOf("?c=", StringComparison.OrdinalIgnoreCase);
-            if (slash >= 0) text = text.Substring(slash + 3);
-            else if (query >= 0) text = text.Substring(query + 3);
+            var codes = CodesIn(text);
+            if (codes.Count > 0) return codes.Count == 1 ? codes[0] : "";
             var clean = new System.Text.StringBuilder();
-            foreach (char raw in text.ToUpperInvariant())
+            foreach (char raw in text)
             {
-                if (raw == '?' || raw == '&' || raw == '#' || raw == '/') break;
-                char c = raw == 'O' ? '0' : raw == 'I' || raw == 'L' ? '1' : raw;
-                if (CodeLetters.IndexOf(c) >= 0) clean.Append(c);
-                else if (c != ' ' && c != '-') return "";
+                char c = Letter(raw);
+                if (c != '\0') clean.Append(c);
+                else if (raw != ' ' && raw != '-') return "";
             }
             return clean.ToString();
+        }
+
+        static readonly string[] Marks = { "/c/", "?c=", "&c=", "code:", "código:", "codigo:" };
+
+        /// <summary>Os códigos diferentes que vêm depois de um link ou de "Código:", em qualquer idioma do jogo.</summary>
+        public static List<string> CodesIn(string text)
+        {
+            var found = new List<string>();
+            foreach (string mark in Marks)
+                for (int at = text.IndexOf(mark, StringComparison.OrdinalIgnoreCase); at >= 0; at = text.IndexOf(mark, at + 1, StringComparison.OrdinalIgnoreCase))
+                {
+                    string code = CodeAt(text, at + mark.Length, mark[mark.Length - 1] == ':');
+                    if (code != null && !found.Contains(code)) found.Add(code);
+                }
+            return found;
+        }
+
+        static string CodeAt(string text, int at, bool typed)
+        {
+            var code = new System.Text.StringBuilder();
+            for (; at < text.Length && code.Length < CodeLength; at++)
+            {
+                char c = Letter(text[at]);
+                if (c != '\0') code.Append(c);
+                else if (text[at] != '-' && !(typed && text[at] == ' ')) return null;
+            }
+            if (code.Length < CodeLength) return null;
+            // Letras logo depois são outra coisa, a menos que a quebra de linha antes de "Código:" tenha se perdido ao colar.
+            if (at < text.Length && char.IsLetterOrDigit(text[at]) && !Marks.Any(m => m[m.Length - 1] == ':' && string.Compare(text, at, m, 0, m.Length, StringComparison.OrdinalIgnoreCase) == 0)) return null;
+            return code.ToString();
+        }
+
+        /// <summary>A letra do código, já corrigindo O, I e L; '\0' se não faz parte de um código.</summary>
+        static char Letter(char c)
+        {
+            c = char.ToUpperInvariant(c);
+            c = c == 'O' ? '0' : c == 'I' || c == 'L' ? '1' : c;
+            return CodeLetters.IndexOf(c) >= 0 ? c : '\0';
         }
 
         public const string CodeLetters = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";

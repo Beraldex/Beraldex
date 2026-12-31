@@ -646,6 +646,53 @@ public sealed class ServerTests : IDisposable
     [InlineData(null, "")]
     public void CodesAreReadFromLinksAndTyping(string typed, string code) => Assert.Equal(code, OnlineClient.Clean(typed));
 
+    // Os dois primeiros casos vêm do teste externo de 31/12/2026 (Copia.cs).
+    [Theory]
+    [InlineData("Vem jogar Honk of the Dead comigo! Vamos ver quem salva mais gente.")]
+    [InlineData("Salvei 28 pessoas com combo x6 em Honk of the Dead. Consegue me superar?")]
+    [InlineData("I saved 28 people. Can you beat me?")]
+    [InlineData("Código: de honra /c/ ?c=")]
+    [InlineData("")]
+    public void TheWholeMessageGivesTheCode(string message)
+    {
+        const string code = "92DM6YW5KS";
+        foreach (string end in new[] { "\n", "\r\n", " ", "" })
+            foreach (string link in new[] { "http://localhost:5080/c/" + code, "https://exemplo.test/jogo/?c=" + code, "https://exemplo.test/jogo/?x=1&c=" + code.ToLowerInvariant() })
+                foreach (string label in new[] { "Código: ", "Code: ", "código:" })
+                    Assert.Equal(code, OnlineClient.Clean(message + end + link + end + label + code + end));
+    }
+
+    [Theory]
+    [InlineData("http://a.test/c/92DM6YW5KS\nCódigo: ABCDE12345", 2)]
+    [InlineData("http://a.test/c/92DM6YW5KS http://a.test/c/ABCDE12345", 2)]
+    [InlineData("http://a.test/c/92DM6YW5KSX", 0)]
+    [InlineData("http://a.test/c/92DM6", 0)]
+    [InlineData("Vem jogar comigo!\nDepois te mando o convite", 0)]
+    public void WrongOrDifferentCodesAreRefused(string text, int codes)
+    {
+        Assert.Equal(codes, OnlineClient.CodesIn(text).Count);
+        Assert.NotEqual(OnlineClient.CodeLength, OnlineClient.Clean(text).Length);
+    }
+
+    [Fact]
+    public void EveryLanguageSendsAMessageTheGameCanRead()
+    {
+        for (int language = 0; language < 3; language++)
+            foreach (string key in new[] { "msg_friend", "msg_duel", "msg_duel_top" })
+                Assert.Equal("92DM6YW5KS", OnlineClient.Clean(Texts.Get((Language)language, key, 28, 6) + "\nhttp://localhost:5080/c/92DM6YW5KS\n" + Texts.Get((Language)language, "share_code", "92DM6YW5KS")));
+    }
+
+    [Fact]
+    public void NoGamePassesTheCeiling()
+    {
+        Assert.Equal(3060, Boards.Ceiling(new Board(1).Build()));
+        for (int n = 1; n <= 60; n++)
+        {
+            var level = new Board(n).Build();
+            Assert.True(Boards.ScoreOf(Win(level)).Total <= Boards.Ceiling(level), "fase " + n);
+        }
+    }
+
     [Fact]
     public void JsonReadsWhatItWritesAndSurvivesGarbage()
     {
