@@ -46,22 +46,22 @@
   ["gesturestart", "dblclick", "contextmenu"].forEach(function (e) { document.addEventListener(e, function (x) { x.preventDefault(); }, { passive: false }); });
   document.addEventListener("touchmove", function (x) { x.preventDefault(); }, { passive: false });
 
-  // Pagina antiga guardada pelo navegador pede arquivos que uma atualizacao ja trocou:
-  // busca a pagina nova sozinha, uma vez so, antes de mostrar a mensagem de erro.
+  // Uma página antiga, guardada pelo navegador, pede arquivos que já saíram do site. Se a abertura falhar,
+  // busca a página nova uma única vez, sem perder o convite do endereço, antes de mostrar o erro.
   function buscarNova() {
     if (/[?&]nova=/.test(location.search)) return false;
-    location.replace(location.pathname + "?nova=" + Date.now());
+    location.replace(location.pathname + location.search + (location.search ? "&" : "?") + "nova=" + Date.now());
     return true;
   }
   function falhou(erro) { console.error(erro); if (!window.jogo && buscarNova()) return; document.getElementById("abrindo").style.display = "flex"; aviso.textContent = fala[2]; }
   var script = document.createElement("script");
-  script.src = "Build/1212f5cd78dd5f5c881f97f0d77d8c6c.loader.js";
+  script.src = "Build/7a43d317f281439950f992f5df7f95d0.loader.js";
   script.onerror = falhou;
   script.onload = function () {
     createUnityInstance(document.getElementById("unity-canvas"), {
-      dataUrl: "Build/543cdc082605055064ee81608a52f0cc.data.unityweb",
-      frameworkUrl: "Build/188f47b45c7dfd0a5e64b2787bac1beb.framework.js.unityweb",
-      codeUrl: "Build/21a3dc8e1510a5abad5da60e9d56a112.wasm.unityweb",
+      dataUrl: "Build/04824ebbcfe208febbe40a317bef79ff.data.unityweb",
+      frameworkUrl: "Build/c1236d87decdfbc57d81ae8dc38fc073.framework.js.unityweb",
+      codeUrl: "Build/0e41b94d04879e725655d5b2a144772b.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Beraldex",
       productName: "Honk of the Dead",
