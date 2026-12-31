@@ -55,13 +55,13 @@
   }
   function falhou(erro) { console.error(erro); if (!window.jogo && buscarNova()) return; document.getElementById("abrindo").style.display = "flex"; aviso.textContent = fala[2]; }
   var script = document.createElement("script");
-  script.src = "Build/7a43d317f281439950f992f5df7f95d0.loader.js";
+  script.src = "Build/8cffbd01d3cd8b0522b5229a4f77e360.loader.js";
   script.onerror = falhou;
   script.onload = function () {
     createUnityInstance(document.getElementById("unity-canvas"), {
-      dataUrl: "Build/04824ebbcfe208febbe40a317bef79ff.data.unityweb",
-      frameworkUrl: "Build/c1236d87decdfbc57d81ae8dc38fc073.framework.js.unityweb",
-      codeUrl: "Build/0e41b94d04879e725655d5b2a144772b.wasm.unityweb",
+      dataUrl: "Build/f5cfc6455e18fe9bdd36ea6595b8e41a.data.unityweb",
+      frameworkUrl: "Build/70c77907ff18926ea09f9b4e30d93db3.framework.js.unityweb",
+      codeUrl: "Build/f975c772d8fe459471dbff6ea19a779c.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Beraldex",
       productName: "Honk of the Dead",
