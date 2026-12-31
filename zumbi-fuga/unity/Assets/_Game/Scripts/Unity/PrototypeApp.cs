@@ -118,6 +118,7 @@ namespace FugaLotada.Game
         {
             ads.Tick();
             Measure();
+            Ritmo.Tick(Time.unscaledDeltaTime);
             UpdateOnline();
             if (refuge.Open) refuge.Update(); else world.Update();
             bool playing = screen == Screens.Playing;

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Networking;
 
 namespace FugaLotada.Game
 {
@@ -54,12 +55,28 @@ namespace FugaLotada.Game
             foreach (var name in new[] { "m_menu", "m_jogo", "m_perigo", "gemidos", "chuva" })
             {
                 var m = owner.AddComponent<AudioSource>();
-                m.clip = Resources.Load<AudioClip>("Som/" + name);
+                if (name != "m_menu" && name != "m_jogo") m.clip = Resources.Load<AudioClip>("Som/" + name);
                 m.loop = true;
                 m.volume = 0;
                 m.playOnAwake = false;
                 music[name] = m;
             }
+            Fetch("m_menu"); Fetch("m_jogo");
+        }
+
+        /// <summary>As duas músicas longas chegam com o jogo já aberto. Se faltarem, o jogo segue sem elas.</summary>
+        void Fetch(string name)
+        {
+            string path = Application.streamingAssetsPath + "/" + name + ".mp3";
+            if (!path.Contains("://")) path = "file://" + path;
+            var request = UnityWebRequestMultimedia.GetAudioClip(path, AudioType.MPEG);
+            ((DownloadHandlerAudioClip)request.downloadHandler).compressed = true;
+            request.SendWebRequest().completed += _ =>
+            {
+                if (request.result == UnityWebRequest.Result.Success) music[name].clip = DownloadHandlerAudioClip.GetContent(request);
+                else Debug.LogWarning("Sem a música " + name + ": " + request.error);
+                request.Dispose();
+            };
         }
 
         public void Music(string name) => playing = name;
@@ -69,6 +86,7 @@ namespace FugaLotada.Game
         {
             foreach (var pair in music)
             {
+                if (pair.Value.clip == null) continue;
                 float target = pair.Key == "gemidos" ? groans * .35f : pair.Key == "chuva" ? rain ? .22f : 0 : pair.Key == playing ? .3f : 0;
                 var m = pair.Value;
                 m.volume = Mathf.MoveTowards(m.volume, target, dt * (pair.Key == "m_perigo" && target > 0 ? .9f : .3f)); // o perigo entra depressa
