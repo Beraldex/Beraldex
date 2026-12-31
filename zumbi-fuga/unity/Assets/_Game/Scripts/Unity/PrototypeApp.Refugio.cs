@@ -228,18 +228,20 @@ namespace FugaLotada.Game
             if (e.type != EventType.Used) e.Use();
         }
 
+        GUIStyle refugeTitle, foodStyle;
+
         void DrawRefugeTop()
         {
             int built = progress.BuiltCount;
             // fundo
             Icon(new Rect(-left, -top, Screen.width / scale, top + 312), null, new Color(.04f, .05f, .06f, .86f));
-            Text(new Rect(0, 10, Width, 90), T("refuge"), new GUIStyle(title) { fontSize = 78 });
+            Text(new Rect(0, 10, Width, 90), T("refuge"), refugeTitle ??= new GUIStyle(title) { fontSize = 78 });
             Text(new Rect(0, 88, Width, 46), T("city_people", progress.Rescued), small, Soft);
             DrawTripChip();
             if (progress.Built(Progress.Garden))
             {
                 Icon(new Rect(850, 26, 62, 62), "comida");
-                Text(new Rect(910, 24, 160, 66), progress.Food + "/" + progress.FoodCap, new GUIStyle(number) { alignment = TextAnchor.MiddleLeft, fontSize = 52 });
+                Text(new Rect(910, 24, 160, 66), progress.Food + "/" + progress.FoodCap, foodStyle ??= new GUIStyle(number) { alignment = TextAnchor.MiddleLeft, fontSize = 52 });
             }
             if (built < Progress.Buildings.Length)
             {

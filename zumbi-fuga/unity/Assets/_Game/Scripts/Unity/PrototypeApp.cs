@@ -66,6 +66,7 @@ namespace FugaLotada.Game
 #if !UNITY_WEBGL
             Application.targetFrameRate = 60; // no navegador, quem dita o ritmo é ele
 #endif
+            useGUILayout = false; // tudo tem lugar fixo: dispensa uma passada inteira da interface por quadro
             if (Camera.main == null)
                 new GameObject("Camera", typeof(Camera), typeof(AudioListener)).tag = "MainCamera";
 
@@ -120,6 +121,7 @@ namespace FugaLotada.Game
         {
             ads.Tick();
             Measure();
+            Ritmo.Tick(Time.unscaledDeltaTime);
             UpdateOnline();
             TickRefuge();
             if (refuge.Open) refuge.Update(); else world.Update();
@@ -728,24 +730,7 @@ namespace FugaLotada.Game
         void Slab(Rect r, Color color)
         {
             if (Event.current.type != EventType.Repaint) return;
-            var old = GUI.color;
-            GUI.color = old * color;
-            var disc = Modelos.Ui("cheio");
-            // As partes opacas se sobrepõem um pouco, para não aparecer fresta entre elas.
-            float c = Mathf.Min(30, r.height / 2, r.width / 2), over = color.a > .9f ? 1 : 0;
-            for (int x = 0; x < 3; x++)
-                for (int y = 0; y < 3; y++)
-                {
-                    var part = new Rect(x == 0 ? r.x : x == 1 ? r.x + c : r.xMax - c, y == 0 ? r.y : y == 1 ? r.y + c : r.yMax - c,
-                        x == 1 ? r.width - 2 * c : c, y == 1 ? r.height - 2 * c : c);
-                    if (part.width <= 0 || part.height <= 0) continue;
-                    if (x == 1) { part.x -= over; part.width += 2 * over; }
-                    if (y == 1) { part.y -= over; part.height += 2 * over; }
-                    // No meio, uma amostra do centro do disco; nos cantos, o quarto correspondente.
-                    var uv = new Rect(x == 2 ? .5f : x == 1 ? .49f : 0, y == 0 ? .5f : y == 1 ? .49f : 0, x == 1 ? .02f : .5f, y == 1 ? .02f : .5f);
-                    GUI.DrawTextureWithTexCoords(part, disc, uv);
-                }
-            GUI.color = old;
+            GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, color, 0, Mathf.Min(30, r.height / 2, r.width / 2));
         }
 
         void Pill(ref float x, float y, string icon, string text, Color color, Color back)
@@ -820,11 +805,26 @@ namespace FugaLotada.Game
         static Rect Around(Vector2 c, float size) => new Rect(c.x - size / 2, c.y - size / 2, size, size);
 
         /// <summary>Cadeados, chaves, a linha que liga os dois e quantos carros faltam para o zumbi soltar.</summary>
+        static void Dot(Rect r, Color color)
+        {
+            GL.Color(color * GUI.color);
+            GL.TexCoord2(0, 1); GL.Vertex3(r.x, r.y, 0);
+            GL.TexCoord2(1, 1); GL.Vertex3(r.xMax, r.y, 0);
+            GL.TexCoord2(1, 0); GL.Vertex3(r.xMax, r.yMax, 0);
+            GL.TexCoord2(0, 0); GL.Vertex3(r.x, r.yMax, 0);
+        }
+
         void DrawMarks()
         {
             if (Event.current.type != EventType.Repaint) return;
             var cars = game.Level.Cars;
             float time = Time.unscaledTime;
+            // Todos os pontinhos num desenho só: um de cada vez, pesavam mais que os carros.
+            Modelos.Dots.SetPass(0);
+            GL.PushMatrix();
+            GL.LoadPixelMatrix(0, Screen.width, Screen.height, 0);
+            GL.MultMatrix(GUI.matrix);
+            GL.Begin(GL.QUADS);
             foreach (var car in cars)
             {
                 if (!game.IsLocked(car.Id)) continue;
@@ -834,10 +834,12 @@ namespace FugaLotada.Game
                 for (float d = 50 + time * 40 % 34; d < length - 55; d += 34)
                 {
                     var dot = Vector2.Lerp(a, b, d / length);
-                    Icon(Around(dot, 19), "disco", new Color(0, 0, 0, .7f));
-                    Icon(Around(dot, 13), "disco", color);
+                    Dot(Around(dot, 19), new Color(0, 0, 0, .7f));
+                    Dot(Around(dot, 13), color);
                 }
             }
+            GL.End();
+            GL.PopMatrix();
             foreach (var car in cars)
             {
                 if (game.HasLeft(car.Id)) continue;

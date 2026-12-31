@@ -132,7 +132,7 @@ namespace FugaLotada.Game
                 m.Resident = i;
                 m.Who.Wear(cloth, tint);
                 m.Who.RestYaw = city.Spot[i] == 1 ? Quaternion.LookRotation(Plan[2].At - m.Home).eulerAngles.y : 180;
-                m.Hat = Modelos.Object("chapeu", Hat(i), Malha.Tint(Color.white), scene).transform;
+                m.Hat = Modelos.Object("chapeu", Hat(i), Malha.Tint(Color.white), scene, false).transform;
             }
             if (!city.Met[5] || city.Away[5]) return;
             max = new Cachorro(scene);

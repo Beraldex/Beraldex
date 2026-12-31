@@ -32,7 +32,7 @@ namespace FugaLotada.Game
 
         static Transform Part(string name, Mesh mesh, Transform parent, Vector3 at)
         {
-            var t = Modelos.Object(name, mesh, Malha.Tint(Color.white), parent).transform;
+            var t = Modelos.Object(name, mesh, Malha.Tint(Color.white), parent, name == "corpo").transform;
             t.localPosition = at;
             return t;
         }

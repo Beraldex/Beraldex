@@ -83,6 +83,8 @@ mergeInto(LibraryManager.library, {
   HonkFormClose__deps: ["$HonkBox"],
   HonkFormClose: function () { HonkBox.close(2); },
   // Erros e uso: quem guarda e envia é a página (index.html), que também vê as falhas antes de o jogo abrir.
+  // Pontos desenhados para cada ponto da página: menos deles, menos trabalho. Nunca acima do que o aparelho tem.
+  HonkDensity: function (most) { Module.devicePixelRatio = Math.min(window.devicePixelRatio || 1, most); },
   HonkDataState: function () { return window.honkDados ? window.honkDados.estado() : -1; },
   HonkDataChoose: function (yes) { if (window.honkDados) window.honkDados.escolher(yes); },
   HonkDataEvent: function (text) { if (window.honkDados) window.honkDados.evento(UTF8ToString(text)); },

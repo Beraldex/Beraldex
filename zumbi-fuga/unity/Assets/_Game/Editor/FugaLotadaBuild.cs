@@ -114,6 +114,16 @@ namespace FugaLotada.EditorTools
             Configure();
             PlayerSettings.WebGL.template = "PROJECT:Honk";
             PlayerSettings.insecureHttpOption = InsecureHttpOption.NotAllowed;
+            // Sem a passada extra de profundidade das sombras: cada objeto é desenhado duas vezes, não três.
+            foreach (UnityEngine.Rendering.GraphicsTier tier in Enum.GetValues(typeof(UnityEngine.Rendering.GraphicsTier)))
+            {
+                var t = UnityEditor.Rendering.EditorGraphicsSettings.GetTierSettings(BuildTargetGroup.WebGL, tier);
+                t.cascadedShadowMaps = false;
+                t.hdr = false;
+                UnityEditor.Rendering.EditorGraphicsSettings.SetTierSettings(BuildTargetGroup.WebGL, tier, t);
+            }
+            // A tela de abertura do Unity é opcional desde a versão 6; sem ela o jogo aparece antes.
+            PlayerSettings.SplashScreen.show = PlayerSettings.SplashScreen.showUnityLogo = false;
             // O próprio jogo descompacta: funciona em qualquer hospedagem, sem configurar o servidor.
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true;

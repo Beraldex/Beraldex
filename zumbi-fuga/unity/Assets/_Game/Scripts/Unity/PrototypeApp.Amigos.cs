@@ -118,6 +118,8 @@ namespace FugaLotada.Game
                 if (Button(r, T("ds" + i), tab)) { planSlot = i; planNote = null; }
             }
             int count = Progress.DecorCount[planSlot] + 1;
+            // As duas últimas bandeiras vêm do resgate em dupla e do pódio: sem servidor, só apareceriam trancadas.
+            if (!Online && planSlot == (int)Slot.Flag) while (count > 3 && !progress.DecorOpen(Slot.Flag, count - 1)) count--;
             float w = (Width - 48f) / count;
             for (int i = 0; i < count; i++)
             {

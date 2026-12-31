@@ -40,6 +40,10 @@ namespace FugaLotada.Game
             return m;
         }
 
+        static Material dots;
+        /// <summary>Discos da interface desenhados juntos; a cor vem de cada vértice.</summary>
+        public static Material Dots => dots != null ? dots : dots = Material("Ponto", Ui("disco"), Color.white);
+
         /// <summary>Tinta de chão de uma cor só.</summary>
         public static Material Paint(Color c)
         {

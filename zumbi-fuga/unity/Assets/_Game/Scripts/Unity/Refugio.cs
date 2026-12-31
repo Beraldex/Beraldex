@@ -403,35 +403,14 @@ namespace FugaLotada.Game
 
         void Populate()
         {
-            // O navegador do celular aguenta menos gente.
-            int most = Application.platform == RuntimePlatform.WebGLPlayer ? 8 : 10, k = built;
+            // O navegador do celular aguenta menos gente: quem tem nome entra primeiro e os figurantes só completam a cidade.
+            bool web = Application.platform == RuntimePlatform.WebGLPlayer;
+            int most = web ? 8 : 10, k = built, room = web ? 13 : 99;
             string Next() => Modelos.Survivors[k++ % Modelos.Survivors.Length];
+            bool Fits() => people.Count < room;
             route.Clear();
             route.Add(new Vector3(-.6f, 0, -6)); route.Add(new Vector3(.7f, 0, 1.5f));
             for (int i = 0; i < built; i++) route.Add(Plan[i].Front);
-            if (built > 1)
-            {
-                Add(Next(), 3, Plan[1].At + Vector3.right * 2.4f, true); Add(Next(), 3, Plan[1].At + Vector3.left * 2.4f, true);
-                if (built > 9) { Add(Next(), 3, Plan[1].At + Vector3.back * 2.2f, true); }
-            }
-            if (built > 2)
-                for (int i = 0; i < 2; i++)
-                {
-                    float a = 200 + i * 75;
-                    var at = Plan[2].At + Quaternion.Euler(0, a, 0) * Vector3.forward * 1.9f;
-                    Add(Next(), 2, at).Who.RestYaw = a + 180;
-                }
-            if (built > 4) for (int i = 0; i < 2; i++) Add(Next(), 1, new Vector3(4f + i * 2.4f, 0, .2f + i * 1.1f));
-            if (built > 5)
-            {
-                var guard = Add("Male_Adult_14", 4, Plan[5].At + new Vector3(0, TowerFloor, -1.1f)).Who;
-                guard.Go.transform.localScale = Vector3.one * .66f;
-                guard.RestYaw = 180;
-            }
-            if (built > 8) Add("Medical_Male_01", 5, Plan[8].Front).Who.RestYaw = 170;
-            int walkers = Mathf.Min(most, 2 + built);
-            for (int i = 0; i < walkers; i++) Add(Next(), 0, route[i % route.Count] + new Vector3(Roll(-.5f, .5f), 0, Roll(-.3f, .3f)));
-
             AddResidents(Stages[stage].half);
             AddFound();
             if (city.Family)
@@ -439,6 +418,28 @@ namespace FugaLotada.Game
                 Add("Female_Adult_01", 5, new Vector3(-7.4f, 0, 21)); Add("Male_Adult_02", 5, new Vector3(-6.2f, 0, 21.6f));
                 Add("Female_Adult_05", 3, new Vector3(-6.8f, 0, 22.6f), true).Base = new Vector3(-6.6f, 0, 21.8f);
             }
+            if (built > 5)
+            {
+                var guard = Add("Male_Adult_14", 4, Plan[5].At + new Vector3(0, TowerFloor, -1.1f)).Who;
+                guard.Go.transform.localScale = Vector3.one * .66f;
+                guard.RestYaw = 180;
+            }
+            if (built > 8) Add("Medical_Male_01", 5, Plan[8].Front).Who.RestYaw = 170;
+            if (built > 4) for (int i = 0; i < 2; i++) Add(Next(), 1, new Vector3(4f + i * 2.4f, 0, .2f + i * 1.1f));
+            if (built > 1)
+            {
+                Add(Next(), 3, Plan[1].At + Vector3.right * 2.4f, true); Add(Next(), 3, Plan[1].At + Vector3.left * 2.4f, true);
+                if (built > 9 && Fits()) Add(Next(), 3, Plan[1].At + Vector3.back * 2.2f, true);
+            }
+            if (built > 2)
+                for (int i = 0; i < 2 && Fits(); i++)
+                {
+                    float a = 200 + i * 75;
+                    var at = Plan[2].At + Quaternion.Euler(0, a, 0) * Vector3.forward * 1.9f;
+                    Add(Next(), 2, at).Who.RestYaw = a + 180;
+                }
+            int walkers = Mathf.Min(most, 2 + built);
+            for (int i = 0; i < walkers && Fits(); i++) Add(Next(), 0, route[i % route.Count] + new Vector3(Roll(-.5f, .5f), 0, Roll(-.3f, .3f)));
 
             string[] dead = Modelos.Zombies;
             for (int i = 0; i < 3; i++) Add(dead[(i + built) % dead.Length], -1, new Vector3(-8 + i * 2.6f, 0, -9.4f - i % 2 * (DecorOf(Slot.Vehicle) > 0 ? .3f : 1.4f)));

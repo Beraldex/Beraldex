@@ -101,6 +101,7 @@ namespace FugaLotada.Game
             QualitySettings.shadowCascades = 1;
             QualitySettings.shadowProjection = ShadowProjection.CloseFit;
             QualitySettings.antiAliasing = 4;
+            Ritmo.Start(sun);
             QualitySettings.skinWeights = SkinWeights.TwoBones;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             effects = new Efeitos(root, camera);
