@@ -36,7 +36,7 @@ namespace FugaLotada.Game
         public static Material Skin(string path)
         {
             if (!skins.TryGetValue(path, out var m))
-                skins[path] = m = new Material(Shader.Find("Fuga/Objeto")) { mainTexture = Texture("M/" + path), color = Color.white, enableInstancing = true };
+                skins[path] = m = new Material(Shader.Find(path == "Cenario/carrinho" ? "Fuga/Grade" : "Fuga/Objeto")) { mainTexture = Texture("M/" + path), color = Color.white, enableInstancing = true };
             return m;
         }
 

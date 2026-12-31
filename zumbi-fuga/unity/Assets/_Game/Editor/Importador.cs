@@ -6,7 +6,7 @@ namespace FugaLotada.EditorTools
     /// <summary>Ajusta sozinho a importação dos modelos, texturas e sons em Resources.</summary>
     sealed class Importador : AssetPostprocessor
     {
-        public override uint GetVersion() => 10;
+        public override uint GetVersion() => 11;
 
         void OnPreprocessModel()
         {
@@ -38,8 +38,8 @@ namespace FugaLotada.EditorTools
             // As construções do refúgio são poucas e vistas de perto: cortar racha os telhados e quase não alivia.
             if (assetPath.Contains("/Refugio/")) return;
             if (context.selectedBuildTarget != BuildTarget.WebGL) return;
-            // Copa de árvore é feita de folhas soltas, e carrinho de compras, de arames: cortar deixa buracos.
-            foreach (var tree in new[] { "/pinheiro", "/bordo", "/coqueiro", "/carrinho" }) if (assetPath.Contains(tree)) return;
+            // Copa de árvore é feita de folhas soltas: cortar deixa buracos.
+            foreach (var tree in new[] { "/pinheiro", "/bordo", "/coqueiro" }) if (assetPath.Contains(tree)) return;
             int most = assetPath.Contains("/Pessoas/") ? 1500 : assetPath.Contains("/Veiculos/") ? 3600
                 : assetPath.Contains("/carro") ? 1800 : 1200;
             foreach (var f in model.GetComponentsInChildren<MeshFilter>()) Slim(f.sharedMesh, most);

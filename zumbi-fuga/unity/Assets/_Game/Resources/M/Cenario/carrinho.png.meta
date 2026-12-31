@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 82c6c6b79f9112d45842cc3f556a0327
+guid: 16c8ca9bf008fd147ab89cbbc200f1ec
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -95,7 +95,7 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
     buildTarget: WebGL
-    maxTextureSize: 1024
+    maxTextureSize: 256
     resizeAlgorithm: 0
     textureFormat: 50
     textureCompression: 1
