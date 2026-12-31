@@ -40,7 +40,7 @@
   // StreamingAssets/dados.txt guarda o formulário (endereço e campo); vazio desliga tudo.
   // O uso só sai depois do "pode enviar" no menu. Antes dele, só erros e desistências ao abrir, sem o número do jogador.
   window.honkDados = (function () {
-    var VERSAO = "4-" + "8fb7cf5bea128e33a0191e0cfc6b2f90.wasm.unityweb".slice(0, 6), inicio = performance.now();
+    var VERSAO = "4-" + "24d96642592b64e9631fadc880650153.wasm.unityweb".slice(0, 6), inicio = performance.now();
     var destino = null, lido = false, abriu = 0, parte = 0, saindo = false, ev = [], seq = 0, ultimo = "";
     var visto = 0, desde = document.hidden ? 0 : inicio, quadros = 0, tempoQuadros = 0, janela = 0, janelaDesde = 0, lentas = 0, janelas = 0, travou = 0, antes = 0;
     var erros = 0, repetidos = 0, enviando = false, sessao = sorteio(6);
@@ -209,9 +209,9 @@
   script.onerror = falhou;
   script.onload = function () {
     createUnityInstance(document.getElementById("unity-canvas"), {
-      dataUrl: "Build/74c6972465bd27bbc0394a3a9f38b375.data.unityweb",
+      dataUrl: "Build/21a79b0ab846b7182481d5e06df9626d.data.unityweb",
       frameworkUrl: "Build/91f7fe0c4974bf5b6f9d4c344f293c7b.framework.js.unityweb",
-      codeUrl: "Build/8fb7cf5bea128e33a0191e0cfc6b2f90.wasm.unityweb",
+      codeUrl: "Build/24d96642592b64e9631fadc880650153.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Beraldex",
       productName: "Honk of the Dead",
