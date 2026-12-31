@@ -22,6 +22,7 @@
   #abrindo h1 { margin: 0; font-size: 34px; letter-spacing: .5px; }
   #trilho { width: min(300px, 70vw); height: 10px; border-radius: 5px; background: #2a2f36; overflow: hidden; }
   #barra { height: 100%; width: 4%; border-radius: 5px; background: #e0791f; transition: width .25s; }
+  #dados { margin: 0; font-size: 13px; color: #97a1ad; max-width: 320px; line-height: 1.4; min-height: 37px; }
   #aviso { margin: 0; font-size: 16px; color: #b9c0c9; max-width: 320px; line-height: 1.4; }
 </style>
 </head>
@@ -32,12 +33,150 @@
   <h1>Honk of the Dead</h1>
   <div id="trilho"><div id="barra"></div></div>
   <p id="aviso"></p>
+  <p id="dados"></p>
 </div>
 <script>
+  // Erros e uso, para corrigir o jogo. Nunca atrasa nem para o jogo: qualquer falha daqui é ignorada.
+  // StreamingAssets/dados.txt guarda o formulário (endereço e campo); vazio desliga tudo.
+  // O uso só sai depois do "pode enviar" no menu. Antes dele, só erros e desistências ao abrir, sem o número do jogador.
+  window.honkDados = (function () {
+    var VERSAO = "4-" + "8fb7cf5bea128e33a0191e0cfc6b2f90.wasm.unityweb".slice(0, 6), inicio = performance.now();
+    var destino = null, lido = false, abriu = 0, parte = 0, saindo = false, ev = [], seq = 0, ultimo = "";
+    var visto = 0, desde = document.hidden ? 0 : inicio, quadros = 0, tempoQuadros = 0, janela = 0, janelaDesde = 0, lentas = 0, janelas = 0, travou = 0, antes = 0;
+    var erros = 0, repetidos = 0, enviando = false, sessao = sorteio(6);
+    function sorteio(n) { var s = "", a = new Uint8Array(n); (window.crypto || window.msCrypto).getRandomValues(a); for (var i = 0; i < n; i++) s += "abcdefghijkmnpqrstuvwxyz23456789"[a[i] % 32]; return s; }
+    function ler(k) { try { return localStorage.getItem("honk-dados-" + k); } catch (e) { return null; } }
+    function gravar(k, v) { try { if (v === null) localStorage.removeItem("honk-dados-" + k); else localStorage.setItem("honk-dados-" + k, v); } catch (e) { } }
+    function lerJson(k, padrao) { try { return JSON.parse(ler(k)) || padrao; } catch (e) { return padrao; } }
+    function seguro(f) { return function () { try { return f.apply(null, arguments); } catch (e) { return 0; } }; }
+    function escolha() { var v = ler("escolha"); return v === "sim" ? 1 : v === "nao" || navigator.globalPrivacyControl ? 2 : 0; }
+    function achar(ua, r) { var m = ua.match(r); return m ? m[1].replace(/_/g, ".") : ""; }
+    var ua = navigator.userAgent, ipad = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+    var aparelho = /iPhone/.test(ua) ? "iPhone " + achar(ua, /OS (\d+_\d+)/) : /iPad/.test(ua) || ipad ? "iPad" : /Android/.test(ua) ? "Android " + achar(ua, /Android (\d+)/)
+      : /Windows/.test(ua) ? "Windows" : /Macintosh/.test(ua) ? "Mac" : "outro";
+    var navegador = (/SamsungBrowser/.test(ua) ? "Samsung " + achar(ua, /SamsungBrowser\/(\d+)/) : /Edg/.test(ua) ? "Edge " + achar(ua, /Edg\w*\/(\d+)/) : /OPR/.test(ua) ? "Opera " + achar(ua, /OPR\/(\d+)/)
+      : /Firefox|FxiOS/.test(ua) ? "Firefox " + achar(ua, /(?:Firefox|FxiOS)\/(\d+)/) : /Chrome|CriOS/.test(ua) ? "Chrome " + achar(ua, /(?:Chrome|CriOS)\/(\d+)/) : /Safari/.test(ua) ? "Safari " + achar(ua, /Version\/(\d+\.\d+)/) : "outro")
+      + (/; wv\)|WhatsApp|Instagram|FBAN|FBAV/.test(ua) || (/iPhone|iPad/.test(ua) && !/Safari/.test(ua)) ? " dentro de app" : "");
+
+    function base(tipo) {
+      var m = { v: VERSAO, t: tipo, s: sessao, n: ++seq };
+      if (escolha() === 1) { if (!ler("id")) gravar("id", sorteio(8)); m.j = ler("id") || ""; }
+      m.ap = aparelho; m.nav = navegador; m.tela = innerWidth + "x" + innerHeight + "@" + Math.round((window.devicePixelRatio || 1) * 10) / 10;
+      if (/[?&]teste=1/.test(location.search)) m.teste = 1;
+      return m;
+    }
+    function segundos() { return Math.round((visto + (desde ? performance.now() - desde : 0)) / 1000); }
+
+    // Fila guardada no navegador: sem internet, o que não saiu vai na próxima vez. Uma repetição tem o mesmo s e n.
+    function por(m) { var f = lerJson("fila", []); f.push(JSON.stringify(m).slice(0, 4000)); gravar("fila", JSON.stringify(f.slice(-20))); mandar(); }
+    function mandar() {
+      if (!destino || enviando || navigator.onLine === false || escolha() === 2) return;
+      var f = lerJson("fila", []);
+      if (!f.length) return;
+      enviando = true;
+      var fim = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (fim) fim.abort(); }, 15000);
+      fetch(destino[0], { method: "POST", mode: "no-cors", credentials: "omit", keepalive: true, signal: fim ? fim.signal : undefined, body: new URLSearchParams([[destino[1], f[0]]]) }).then(function () {
+        clearTimeout(t); enviando = false;
+        var g = lerJson("fila", []), i = g.indexOf(f[0]);
+        if (i >= 0) { g.splice(i, 1); gravar("fila", g.length ? JSON.stringify(g) : null); }
+        mandar();
+      }, function () { clearTimeout(t); enviando = false; }); // tenta de novo no próximo resumo
+    }
+
+    // O rascunho mostra, na abertura seguinte, se o jogo caiu no meio.
+    function rascunho(viva) {
+      if (escolha() !== 1 || !abriu) return;
+      gravar("aberta", JSON.stringify({ viva: viva, v: VERSAO, s: sessao, onde: ultimo, seg: segundos(), ev: ev }));
+    }
+    function resumo() {
+      if (escolha() !== 1 || !abriu || (!ev.length && seq)) { mandar(); return; }
+      var m = base("uso");
+      m.abriu = Math.round(abriu); m.seg = segundos();
+      if (tempoQuadros > 1000) m.fps = Math.round(quadros / tempoQuadros * 1000);
+      if (janelas) m.lento = Math.round(lentas / janelas * 100) + "%";
+      if (travou) m.travou = travou;
+      if (repetidos) m.repetidos = repetidos;
+      m.ev = ev.join(" ");
+      ev = []; por(m); rascunho(!document.hidden);
+    }
+    function evento(texto) {
+      if (escolha() === 2 || ev.length > 200) return;
+      ultimo = texto; ev.push(texto + "@" + segundos()); rascunho(true);
+    }
+    function limpo(x) { return String(x && x.stack && String(x.stack).indexOf(x.message) >= 0 ? x.stack : x && x.message ? x.message + "\n" + (x.stack || "") : x).replace(/[?#][^\s:)]*/g, "").replace(location.origin, ""); }
+    function erro(tipo, x) {
+      if (escolha() === 2) return;
+      var texto = limpo(x).slice(0, 900), marca = VERSAO + tipo + texto.slice(0, 120), dia = Math.floor(Date.now() / 864e5), vistos = lerJson("vistos", {});
+      if (vistos[marca] === dia || erros >= 5) { repetidos++; return; }
+      for (var k in vistos) if (vistos[k] !== dia) delete vistos[k];
+      vistos[marca] = dia; gravar("vistos", JSON.stringify(vistos)); erros++;
+      var m = base("erro"); m.tipo = tipo; m.seg = segundos(); m.onde = abriu ? ultimo || "menu" : "abrindo " + Math.round(parte * 100) + "%"; m.erro = texto;
+      por(m);
+    }
+
+    function quadro(agora) {
+      if (document.hidden) antes = janelaDesde = 0;
+      else {
+        if (antes) {
+          var d = agora - antes;
+          // Um quadro de mais de 3 segundos com a tela à vista é um travamento.
+          if (d > 3000) { travou++; evento("travou:" + Math.round(d / 100) / 10 + "s"); janelaDesde = 0; }
+          else { quadros++; tempoQuadros += d; }
+        }
+        antes = agora;
+        if (!janelaDesde) { janelaDesde = agora; janela = 0; }
+        else { janela++; if (agora - janelaDesde >= 5000) { janelas++; if (janela / (agora - janelaDesde) * 1000 < 25) lentas++; janelaDesde = 0; } }
+      }
+      requestAnimationFrame(quadro);
+    }
+    function escondeu() {
+      if (desde) { visto += performance.now() - desde; desde = 0; }
+      if (!abriu && !saindo && escolha() !== 2) { var m = base("desistiu"); m.seg = segundos(); m.onde = "abrindo " + Math.round(parte * 100) + "%"; por(m); saindo = true; }
+      if (abriu) { resumo(); rascunho(false); }
+    }
+    document.addEventListener("visibilitychange", seguro(function () {
+      if (document.hidden) escondeu(); else { desde = performance.now(); antes = 0; rascunho(true); }
+    }));
+    window.addEventListener("pagehide", seguro(function () { if (desde) escondeu(); }));
+    window.addEventListener("online", seguro(mandar));
+    window.addEventListener("error", seguro(function (e) {
+      // Aplicativos e extensões colocam código próprio na página; só interessa o do jogo.
+      if (e.filename && e.filename.indexOf(location.origin) && e.filename.indexOf("blob:")) return;
+      if (e.message && e.message !== "Script error.") erro("pagina", e.error || e.message);
+    }));
+    window.addEventListener("unhandledrejection", seguro(function (e) { if (e.reason && abriu) erro("promessa", e.reason); }));
+    setInterval(seguro(function () { if (!document.hidden) resumo(); }), 120000);
+
+    fetch("StreamingAssets/dados.txt", { cache: "no-cache" }).then(function (r) { return r.ok ? r.text() : ""; }).then(seguro(function (t) {
+      var p = t.trim().split(/\s+/);
+      if (p.length !== 2 || !/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:\/])/.test(p[0])) return;
+      destino = p;
+      if (escolha() !== 2) document.getElementById("dados").textContent = fala[3];
+      var a = lerJson("aberta", null);
+      gravar("aberta", null);
+      if (a && a.viva && escolha() === 1) { var m = base("caiu"); m.de = a.s; m.versao = a.v; m.onde = a.onde; m.seg = a.seg; m.ev = a.ev.join(" "); por(m); }
+      else mandar();
+    })).catch(function () { });
+
+    return {
+      parte: function (p) { parte = p; },
+      abriu: seguro(function () { abriu = performance.now() - inicio; requestAnimationFrame(quadro); rascunho(true); }),
+      saindo: function () { saindo = true; },
+      erro: seguro(erro), evento: seguro(evento),
+      // -1 sem destino; 0 ainda não escolheu; 1 pode enviar; 2 não enviar
+      estado: seguro(function () { return destino ? escolha() : -1; }),
+      escolher: seguro(function (sim) {
+        gravar("escolha", sim ? "sim" : "nao");
+        if (sim) { rascunho(true); resumo(); return; }
+        ["id", "fila", "aberta", "vistos"].forEach(function (k) { gravar(k, null); }); ev = [];
+      })
+    };
+  })();
+
   var falas = {
-    pt: ["Carregando. A primeira vez demora mais.", "Quase lá, preparando o jogo.", "Não foi possível abrir o jogo neste aparelho. Atualize o navegador ou tente em outro."],
-    es: ["Cargando. La primera vez tarda más.", "Casi listo, preparando el juego.", "No se pudo abrir el juego en este dispositivo. Actualiza el navegador o prueba en otro."],
-    en: ["Loading. The first time takes longer.", "Almost there, getting the game ready.", "The game could not open on this device. Update your browser or try another one."]
+    pt: ["Carregando. A primeira vez demora mais.", "Quase lá, preparando o jogo.", "Não foi possível abrir o jogo neste aparelho. Atualize o navegador ou tente em outro.", "O jogo registra erros e uso, sem nome nem contato. Dá para desligar no menu.", "O jogo parou por um erro. Toque aqui para abrir de novo; seu progresso está guardado."],
+    es: ["Cargando. La primera vez tarda más.", "Casi listo, preparando el juego.", "No se pudo abrir el juego en este dispositivo. Actualiza el navegador o prueba en otro.", "El juego registra errores y uso, sin nombre ni contacto. Puedes desactivarlo en el menú.", "El juego se detuvo por un error. Toca aquí para abrirlo de nuevo; tu progreso está guardado."],
+    en: ["Loading. The first time takes longer.", "Almost there, getting the game ready.", "The game could not open on this device. Update your browser or try another one.", "The game records errors and usage, with no name or contact. You can turn it off in the menu.", "The game stopped because of an error. Tap here to open it again; your progress is saved."]
   };
   var fala = falas[(navigator.language || "en").slice(0, 2)] || falas.en;
   var aviso = document.getElementById("aviso"), barra = document.getElementById("barra");
@@ -50,29 +189,42 @@
   // busca a página nova uma única vez, sem perder o convite do endereço, antes de mostrar o erro.
   function buscarNova() {
     if (/[?&]nova=/.test(location.search)) return false;
+    honkDados.saindo();
     location.replace(location.pathname + location.search + (location.search ? "&" : "?") + "nova=" + Date.now());
     return true;
   }
-  function falhou(erro) { console.error(erro); if (!window.jogo && buscarNova()) return; document.getElementById("abrindo").style.display = "flex"; aviso.textContent = fala[2]; }
+  function falhou(erro) { console.error(erro); if (!window.jogo && buscarNova()) return; honkDados.erro(window.jogo ? "jogo parou" : "nao abriu", erro && erro.type === "error" ? "arquivo do jogo nao baixou" : erro); honkDados.saindo(); document.getElementById("abrindo").style.display = "flex"; aviso.textContent = fala[2]; }
+  // No lugar do alerta em inglês do Unity: um erro pequeno não interrompe o jogo; um erro que o derruba oferece abrir de novo.
+  function erroNoJogo(texto) {
+    if (!window.jogo) return false;
+    if (/RuntimeError|abort\(|out of memory|unreachable|out of bounds/i.test(texto)) {
+      var tela = document.getElementById("abrindo");
+      document.getElementById("trilho").style.display = "none"; document.getElementById("dados").textContent = "";
+      aviso.textContent = fala[4]; tela.style.display = "flex"; tela.onclick = function () { location.reload(); };
+    }
+    return true;
+  }
   var script = document.createElement("script");
-  script.src = "Build/8cffbd01d3cd8b0522b5229a4f77e360.loader.js";
+  script.src = "Build/0eab67f2242f0464ba10a46acd1fd9df.loader.js";
   script.onerror = falhou;
   script.onload = function () {
     createUnityInstance(document.getElementById("unity-canvas"), {
-      dataUrl: "Build/f5cfc6455e18fe9bdd36ea6595b8e41a.data.unityweb",
-      frameworkUrl: "Build/70c77907ff18926ea09f9b4e30d93db3.framework.js.unityweb",
-      codeUrl: "Build/f975c772d8fe459471dbff6ea19a779c.wasm.unityweb",
+      dataUrl: "Build/74c6972465bd27bbc0394a3a9f38b375.data.unityweb",
+      frameworkUrl: "Build/91f7fe0c4974bf5b6f9d4c344f293c7b.framework.js.unityweb",
+      codeUrl: "Build/8fb7cf5bea128e33a0191e0cfc6b2f90.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Beraldex",
       productName: "Honk of the Dead",
       productVersion: "1.0",
       // Telas muito densas gastam bateria sem ficar mais bonitas.
       devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      errorHandler: erroNoJogo,
       showBanner: function (texto, tipo) { if (tipo === "error") falhou(texto); else console.warn(texto); }
     }, function (parte) {
+      honkDados.parte(parte);
       barra.style.width = Math.max(4, parte * 100) + "%";
       if (parte > .88) aviso.textContent = fala[1];
-    }).then(function (jogo) { window.jogo = jogo; document.getElementById("abrindo").style.display = "none"; }).catch(falhou);
+    }).then(function (jogo) { window.jogo = jogo; honkDados.abriu(); document.getElementById("abrindo").style.display = "none"; }).catch(falhou);
   };
   document.body.appendChild(script);
 </script>
