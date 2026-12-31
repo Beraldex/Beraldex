@@ -1057,7 +1057,7 @@ namespace FugaLotada.Game
             const float w = 165, step = 173;
             Help(new Rect(25, y, w, 172), "undo", "i_desfazer", Progress.UndoPrice, game.CanUndo, Undo);
             Help(new Rect(25 + step, y, w, 172), "extra", "i_vaga", Progress.ExtraSlotPrice, !game.ExtraSlotUsed, ExtraSlot);
-            Help(new Rect(25 + step * 2, y, w, 172), "call", "i_chamar", Progress.CallPrice, !game.CallUsed && game.Slots.Count > 0, Call);
+            Help(new Rect(25 + step * 2, y, w, 172), "call", "onibus", Progress.CallPrice, !game.CallUsed && game.Slots.Count > 0, Call);
             for (int i = 0; i < 3; i++)
             {
                 var item = (Item)i;
@@ -1186,7 +1186,7 @@ namespace FugaLotada.Game
                 {
                     Help(new Rect(box.x + 45, y, 280, 172), "undo", "i_desfazer", Progress.UndoPrice, game.CanUndo, Undo);
                     Help(new Rect(box.x + 340, y, 280, 172), "extra", "i_vaga", Progress.ExtraSlotPrice, !game.ExtraSlotUsed, ExtraSlot);
-                    Help(new Rect(box.x + 635, y, 280, 172), "call", "i_chamar", Progress.CallPrice, !game.CallUsed && game.Slots.Count > 0, Call);
+                    Help(new Rect(box.x + 635, y, 280, 172), "call", "onibus", Progress.CallPrice, !game.CallUsed && game.Slots.Count > 0, Call);
                 }
                 else Help(new Rect(Width / 2 - 170, y, 340, 172), "undo", "i_desfazer", Progress.UndoPrice, game.CanUndo, Undo);
                 if (!finished) return;

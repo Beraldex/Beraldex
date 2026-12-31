@@ -50,7 +50,7 @@ Cada carro que sai e já embarca alguém aumenta o combo; um que espera vazio ze
 por fase; repetir a fase só paga a melhora.
 
 ## 4. Ajudas
-Desfazer (30 moedas), vaga extra (80) e chamar a fila (100). Sem moedas, a ajuda sai por um anúncio.
+Desfazer (30 moedas), vaga extra (80) e lotar carros (100: enche todos os carros parados e eles partem). Sem moedas, a ajuda sai por um anúncio.
 Toda fase é vencível sem elas.
 
 ## Progressão e recompensas

@@ -16,7 +16,7 @@ Os nomes de menus das lojas e do Unity mudam com o tempo; confira na tela.
 - [ ] Toque responde no carro certo.
 - [ ] Animações fluidas; som e música agradáveis; botão de som silencia os dois.
 - [ ] Os três idiomas cabem nos botões.
-- [ ] Desfazer, Vaga extra e Chamar funcionam depois do anúncio simulado.
+- [ ] Desfazer, Vaga extra e Lotar carros funcionam depois do anúncio simulado.
 - [ ] Fases 1, 9, 12, 20, 25, 40 e 60: dificuldade adequada.
 - [ ] Refúgio 3D (fluido no celular), missões, baú, moedas, prêmio diário e janela de vitória aparecem certos.
 - [ ] No celular: nada escondido pelo entalhe; botão voltar do Android vai ao menu.

@@ -22,7 +22,7 @@ FEATURES
 • 15 places, from the supermarket to the snowy mountain
 • Locked cars, clinging zombies, alarms, gates and storms
 • Flares, barricades and extinguishers against the horde
-• Undo, extra spot and shout for survivors when you get stuck
+• Undo, extra spot and fill the parked cars when you get stuck
 • Optional color symbols, to help color-blind players
 • Ads only when you choose to watch one
 • English, Portuguese and Spanish
@@ -50,7 +50,7 @@ DESTAQUES
 • 15 lugares, do supermercado à montanha nevada
 • Carros trancados, zumbis agarrados, alarmes, portões e tempestades
 • Sinalizador, barricada e extintor contra a horda
-• Desfazer, vaga extra e chamar sobreviventes quando travar
+• Desfazer, vaga extra e lotar os carros parados quando travar
 • Símbolos nas cores (opcional), para daltônicos
 • Anúncios só quando você escolher assistir
 • Português, inglês e espanhol
@@ -78,7 +78,7 @@ CARACTERÍSTICAS
 • 15 lugares, del supermercado a la montaña nevada
 • Autos cerrados, zombis aferrados, alarmas, portones y tormentas
 • Bengalas, barricadas y extintores contra la horda
-• Deshacer, lugar extra y llamar supervivientes cuando te atasques
+• Deshacer, lugar extra y llenar los autos estacionados cuando te atasques
 • Símbolos en los colores (opcional), para daltónicos
 • Anuncios solo cuando tú decidas verlos
 • Español, inglés y portugués
