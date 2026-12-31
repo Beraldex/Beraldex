@@ -31,6 +31,8 @@ namespace FugaLotada.Core
         public bool FirstWin;
         /// <summary>O maior combo do jogador até hoje foi batido nesta partida.</summary>
         public bool ComboRecord;
+        /// <summary>Uma entrega do refúgio ficou pronta com esta vitória.</summary>
+        public bool RefugeReady;
 
         public int Total => Coins + StreakBonus + ComboCoins + MissionCoins + ChestCoins;
     }
@@ -115,6 +117,7 @@ namespace FugaLotada.Core
 
         public Reward Win(int level, int stars, int survivors, int comboCoins = 0, Match match = default)
         {
+            PrepareRefuge();
             var reward = new Reward { Building = -1, Item = -1, ChestItem = -1 };
             int before = Stars(level);
             bool hard = LevelGenerator.IsHard(level);
@@ -152,6 +155,7 @@ namespace FugaLotada.Core
                 }
                 ScoreMissions(ref reward, match, stars, survivors, comboCoins);
                 ScoreChest(ref reward, level);
+                reward.RefugeReady = StepRefuge(built);
             }
             else if (stars > before) reward.Coins = 5 * (stars - before); // só o que melhorou
 

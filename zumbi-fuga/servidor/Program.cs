@@ -84,7 +84,7 @@ namespace FugaLotada.Server
             {
                 code = d.Code, url = Link(d.Code), number = d.Number, seed = d.Seed, rules = d.Rules, print = d.Print, expires = d.Expires,
                 status = d.Revoked ? "revoked" : d.Expires <= service.UnixNow ? "expired" : "open",
-                mine = d.Player == me.Id, rematch = d.Target > 0, from = Card(d.From), to = Card(d.To),
+                mine = d.Player == me.Id, rematch = d.Parent != "", from = Card(d.From), to = Card(d.To),
                 results = d.Results.Select(r => new { me = r.Who.Id == me.Id, owner = r.Who.Id == d.Player, who = Card(r.Who), part = Part(r.Entry), tries = r.Tries })
             };
 
@@ -192,10 +192,31 @@ namespace FugaLotada.Server
             Map("POST", "invites/{code}/decline", true, (h, me, b) => { service.Answer(me, Code(h), false); return new { ok = true }; });
 
             Map("GET", "challenges", true, (h, me, b) => new { list = service.Challenges(me).Select(d => Duel(me, d)), now = service.UnixNow });
-            Map("POST", "challenges", true, (h, me, b) => service.Once(me, Text(b, "key"), () => Pack(Duel(me, service.NewChallenge(me, RunOf(b))))));
+            Map("POST", "challenges", true, (h, me, b) => service.Once(me, Text(b, "key"), () => Pack(Duel(me, service.NewChallenge(me, RunOf(b), Text(b, "to"))))));
             Map("GET", "challenges/{code}", true, (h, me, b) => Duel(me, service.Challenge(me, Code(h))));
             Map("POST", "challenges/{code}/result", true, (h, me, b) => service.Once(me, Text(b, "key"), () => Pack(Duel(me, service.Play(me, Code(h), RunOf(b))))));
             Map("POST", "challenges/{code}/rematch", true, (h, me, b) => service.Once(me, Text(b, "key"), () => Pack(Duel(me, service.Rematch(me, Code(h))))));
+
+            // ------------------------------------------------------------ refúgio com amigos
+
+            object Rescue(Service.Rescue r) => r == null ? new { ok = true } : new
+            {
+                code = r.Code, status = r.Status, mine = r.Mine, with = Card(r.With), goal = r.Goal, saved = r.Saved, expires = r.Expires, rules = Boards.Rules,
+                sides = r.Sides.Select(s => new { number = s.Board.Number, seed = s.Board.Seed, print = Service.PrintOf(s.Board), people = s.People, saved = s.Saved, done = s.Done, mine = s.Mine, who = Card(s.Who) })
+            };
+            object Cups(List<Service.Trophy> list) => list.Select(t => new { week = t.Week, place = t.Place });
+            Map("GET", "social", true, (h, me, b) =>
+            {
+                var s = service.Social(me);
+                return new { open = s.Open, gifts = s.Gifts, left = s.Left, gifted = s.Gifted, visitable = s.Visitable, prizes = s.Prizes, trophies = Cups(s.Trophies), rescues = s.Rescues.Select(Rescue), duels = s.Duels, now = service.UnixNow };
+            });
+            Map("POST", "city", true, (h, me, b) => { service.City(me, Int(b, "open") == 1, Text(b, "look")); return new { ok = true }; });
+            Map("GET", "friends/{handle}/city", true, (h, me, b) => { var (who, look, cups) = service.Visit(me, (string)h.Request.RouteValues["handle"]); return new { who = Card(who), look, trophies = Cups(cups) }; });
+            Map("POST", "gifts/{handle}", true, (h, me, b) => service.Once(me, Text(b, "key"), () => Pack(new { left = service.Gift(me, (string)h.Request.RouteValues["handle"]) })));
+            Map("POST", "gifts", true, (h, me, b) => service.Once(me, Text(b, "key"), () => { var (food, from) = service.Collect(me); return Pack(new { food, from }); }));
+            Map("POST", "rescues", true, (h, me, b) => service.Once(me, Text(b, "key"), () => Pack(Rescue(service.StartRescue(me, Text(b, "friend"))))));
+            Map("POST", "rescues/{code}/{action}", true, (h, me, b) => Rescue(service.ActRescue(me, Code(h), (string)h.Request.RouteValues["action"])));
+            Map("POST", "rescues/{code}/part/{side:int}", true, (h, me, b) => service.Once(me, Text(b, "key"), () => Pack(Rescue(service.PlayRescue(me, Code(h), int.Parse((string)h.Request.RouteValues["side"]), RunOf(b))))));
 
             // ------------------------------------------------------------ página do convite e associação com os aplicativos
 

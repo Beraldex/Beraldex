@@ -82,7 +82,7 @@ namespace FugaLotada.Online
         }
 
         public void Recover(string code, Action<Answer> done) =>
-            Call("POST", "recover", Json.Write("code", Clean(code)), a => { Enter(a); if (a.Ok) { store.Set("o_saveRev", 0); ClearOutbox(); } done?.Invoke(a); });
+            Call("POST", "recover", Json.Write("code", Clean(code)), a => { Enter(a); if (a.Ok) { store.Set("o_saveRev", 0); store.Set("o_visits", 0); store.SetText("o_gift", ""); store.SetText("o_city", ""); ClearOutbox(); } done?.Invoke(a); });
 
         public void LoadMe(Action<Answer> done = null) => Call("GET", "me", null, a => { if (a.Ok) Me = a.Data["me"]; done?.Invoke(a); });
         public void ChangeMe(string field, object value, Action<Answer> done = null) =>
@@ -95,9 +95,10 @@ namespace FugaLotada.Online
         /// <summary>Deixa de participar neste aparelho.</summary>
         public void Forget()
         {
-            foreach (var key in new[] { "o_token", "o_key", "o_rank" }) store.SetText(key, "");
+            foreach (var key in new[] { "o_token", "o_key", "o_rank", "o_gift", "o_city" }) store.SetText(key, "");
             store.Set("o_saveRev", 0);
             store.Set("o_saveOn", 0);
+            store.Set("o_visits", 0);
             Me = Json.Null;
             ClearOutbox();
         }
@@ -153,6 +154,13 @@ namespace FugaLotada.Online
         public string SubmitChallenge(string code, GameState game)
         {
             var item = new Pending { Id = NewKey(), Kind = "challenge", Path = "challenges/" + code + "/result", Body = Body(game) };
+            Queue(item);
+            return item.Id;
+        }
+
+        public string SubmitRescue(string code, int side, GameState game)
+        {
+            var item = new Pending { Id = NewKey(), Kind = "rescue", Path = "rescues/" + code + "/part/" + side, Body = Body(game) };
             Queue(item);
             return item.Id;
         }
@@ -225,8 +233,9 @@ namespace FugaLotada.Online
         public void Accept(string code, Action<Answer> done) => Call("POST", "invites/" + Clean(code) + "/accept", "{}", done);
         public void Decline(string code, Action<Answer> done) => Call("POST", "invites/" + Clean(code) + "/decline", "{}", done);
 
-        public void Challenge(string key, Board board, GameState game, Action<Answer> done) => Call("POST", "challenges",
-            Json.Write("key", key, "number", board.Number, "seed", board.Seed, "rules", Boards.Rules, "print", Boards.Print(game.Level), "moves", Boards.Encode(game.Moves)), done);
+        /// <summary>to: o amigo que recebe direto no jogo, ou vazio para quem tiver o código.</summary>
+        public void Challenge(string key, Board board, GameState game, Action<Answer> done, string to = "") => Call("POST", "challenges",
+            Json.Write("key", key, "number", board.Number, "seed", board.Seed, "rules", Boards.Rules, "print", Boards.Print(game.Level), "moves", Boards.Encode(game.Moves), "to", to), done);
         public void Challenges(Action<Answer> done) => Call("GET", "challenges", null, done);
         public void ChallengeOf(string code, Action<Answer> done) => Call("GET", "challenges/" + Clean(code), null, done);
         public void Rematch(string code, string key, Action<Answer> done) => Call("POST", "challenges/" + Clean(code) + "/rematch", Json.Write("key", key), done);
@@ -290,6 +299,60 @@ namespace FugaLotada.Online
 
         public const string CodeLetters = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
         public const int CodeLength = 10;
+
+        // ---------------------------------------------------------------- refúgio com amigos
+
+        /// <summary>O jogador deixou os amigos verem a cidade. Começa desligado.</summary>
+        public bool VisitsOn => store.Get("o_visits", 0) == 1;
+
+        /// <summary>Liga ou desliga as visitas. A escolha só muda quando o servidor confirma.</summary>
+        public void SetVisits(bool open, CityLook look, Action<Answer> done = null)
+        {
+            string text = open ? look.Encode() : "";
+            Call("POST", "city", Json.Write("open", open ? 1 : 0, "look", text), a =>
+            {
+                if (a.Ok) { store.Set("o_visits", open ? 1 : 0); store.SetText("o_city", text); }
+                done?.Invoke(a);
+            });
+        }
+
+        /// <summary>Com as visitas ligadas, manda a aparência nova se a cidade confirmada mudou.</summary>
+        public void SyncCity(CityLook look)
+        {
+            if (Joined && VisitsOn && look.Encode() != store.GetText("o_city")) SetVisits(true, look);
+        }
+
+        public void Social(Action<Answer> done) => Call("GET", "social", null, a =>
+        {
+            // O servidor manda: se lá está fechado (perfil recuperado, por exemplo), aqui também.
+            if (a.Ok && !a.Data["open"].Bool && Me["visibility"].Text != "none") store.Set("o_visits", 0);
+            done?.Invoke(a);
+        });
+        public void Visit(string handle, Action<Answer> done) => Call("GET", "friends/" + handle + "/city", null, done);
+        public void Gift(string handle, string key, Action<Answer> done) => Call("POST", "gifts/" + handle, Json.Write("key", key), done);
+
+        /// <summary>
+        /// Recebe os presentes. A chave do pedido fica guardada até a resposta chegar: se ela se perder,
+        /// o próximo pedido repete a chave e o servidor devolve a mesma resposta. add roda uma vez por entrega.
+        /// </summary>
+        public void CollectGifts(Action<int> add, Action<Answer> done)
+        {
+            if (collecting) return;
+            string key = store.GetText("o_gift");
+            if (key.Length == 0) store.SetText("o_gift", key = NewKey());
+            collecting = true;
+            Call("POST", "gifts", Json.Write("key", key), a =>
+            {
+                collecting = false;
+                if (a.Ok && store.GetText("o_gift") == key) { store.SetText("o_gift", ""); add(a.Data["food"].Int); }
+                done?.Invoke(a);
+            });
+        }
+        bool collecting;
+
+        /// <summary>friend vazio: a versão para uma pessoa só.</summary>
+        public void StartRescue(string friend, string key, Action<Answer> done) => Call("POST", "rescues", Json.Write("key", key, "friend", friend), done);
+        public void Rescue(string code, string action, Action<Answer> done) => Call("POST", "rescues/" + code + "/" + action, "{}", done);
 
         // ---------------------------------------------------------------- progresso guardado
 

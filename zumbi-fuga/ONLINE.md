@@ -17,7 +17,8 @@ servidor; sem ele (o caso do site atual), os botões não aparecem e o resto fun
    O segundo jogador também pode ser o navegador, em http://localhost:5080/jogo/.
 4. No jogador 1: troféu, **Participar**, ícone de amigos, **Convidar amigo**, **Copiar**.
 5. No jogador 2: troféu, **Participar**, amigos, **Inserir código**, **Colar**, **Abrir**, **Aceitar**.
-6. Para o desafio: vença uma fase, **Desafiar amigo**, copie o código e abra no outro jogador.
+6. Para o desafio: vença uma fase, **Desafiar amigo**, escolha o amigo e confirme; ou use o link.
+7. Visita: no jogador 1, Refúgio, ícone de troféu, **Amigos podem visitar**. No jogador 2, amigos, toque no nome, **Visitar refúgio**.
 
 Opções do servidor: `--avancar 7` adianta o relógio sete dias (troca de semana); `--endereco` é o endereço público usado
 nos links; `--android`, `--apple`, `--playstore` e `--appstore` ligam os links verificados e os botões das lojas.
@@ -30,12 +31,16 @@ Opções do jogo: `-servidor`, `-perfil N` e `-convite CODIGO` (abre como se fos
 | Cliente, igual em todas as plataformas | `Scripts/Online/` |
 | Ligação com Unity: rede, compartilhar, copiar | `Scripts/Unity/Rede.cs`, `Plugins/` |
 | Telas | `Scripts/Unity/PrototypeApp.Online.cs` |
+| Refúgio com amigos | `Scripts/Unity/PrototypeApp.Amigos.cs`, `Scripts/Core/Decor.cs`, `servidor/Social.cs` |
 | Servidor (.NET 8 e SQLite) | `servidor/` |
 
 - O jogo manda as **jogadas**, nunca os pontos. O servidor refaz a partida com o mesmo código de regras e calcula.
 - Cada pedido tem um identificador: repetir não duplica. Convites e desafios têm código aleatório e prazo.
 - Sem conexão, o resultado espera na fila do aparelho. Resultado de uma semana encerrada é recusado, nunca trocado de semana.
-- A semana vira na segunda-feira, 00h UTC, pelo relógio do servidor.
+- A semana vira na segunda-feira, 00h UTC, pelo relógio do servidor. Os troféus dela saem no primeiro pedido depois disso, uma vez (`closed`, `trophies`).
+- Refúgio com amigos (detalhes em [REFUGIO.md](REFUGIO.md)): `cities` guarda só a aparência de quem ligou as visitas e é apagada ao desligar;
+  `gifts` tem um registro por remetente, amigo e dia; `rescues`, `rescue_parts` e `prizes` guardam o resgate em dupla.
+- Perfil apagado leva junto cidade, presentes e troféus. Desfazer a amizade ou bloquear corta visita, presente e resgate na hora.
 - Perfil: apelido sorteado e avatar do catálogo. Não há e-mail, nome, telefone, contatos nem conversa.
 - Mudou uma regra que altera o resultado das partidas? Aumente `Boards.Rules`. Versões antigas recebem o aviso de atualizar.
 - O servidor não detecta quem usa um programa para achar a solução: a partida é válida. Isso só se vê por análise posterior.
@@ -65,7 +70,7 @@ instala depois digita o código; o convite não atravessa a loja sozinho.
 - Hospedar com HTTPS e domínio próprio, disco persistente e cópia de segurança diária do banco.
 - Pôr o endereço em `Assets/StreamingAssets/online.txt` e gerar as versões. Só HTTPS é aceito fora do próprio PC.
 - Atrás de um proxy, configurar o endereço real de quem chama, para o limite por endereço valer por pessoa.
-- Atualizar `privacidade.html` e os formulários de dados das lojas (perfil, resultados, amizades, exclusão).
+- Atualizar `privacidade.html` e os formulários de dados das lojas (perfil, resultados, amizades, aparência do refúgio, presentes, exclusão).
 - Alguém precisa ler as denúncias de apelido (tabela no banco). Ainda não há painel.
 - Testar em aparelhos reais. Compartilhar no Android e no iPhone foi escrito e **não foi testado em aparelho**.
 

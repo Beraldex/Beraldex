@@ -12,7 +12,7 @@ namespace FugaLotada.Game
     public sealed partial class PrototypeApp : MonoBehaviour
     {
         const float Width = 1080f;
-        enum Screens { Menu, Levels, Playing, Refuge, Missions, Join, Ranking, Week, Friends, Person, Profile, Invite, Duel, Share }
+        enum Screens { Menu, Levels, Playing, Refuge, Missions, Join, Ranking, Week, Friends, Person, Profile, Invite, Duel, Share, Visit, Pick, Rescue }
         enum Info { None, Coins, Rules, Opinion, Thanks, Data }
 
         sealed class KeyFlight { public Vector3 From; public int To; public Color Color; public float Start; }
@@ -73,7 +73,7 @@ namespace FugaLotada.Game
             var device = Application.systemLanguage == SystemLanguage.Portuguese ? Language.PtBr
                 : Application.systemLanguage == SystemLanguage.Spanish ? Language.Es
                 : Language.En;
-            progress = new Progress(store);
+            progress = new Progress(store) { Clock = TrustedNow };
             metrics = new Metrics(store);
             language = (Language)Mathf.Clamp(PlayerPrefs.GetInt("language", (int)device), 0, 2);
 #if FUGA_ADMOB && !UNITY_EDITOR
@@ -101,6 +101,8 @@ namespace FugaLotada.Game
             ClearPlay();
             game = new GameState(LevelGenerator.Generate(progress.Unlocked));
             world.Reset(game);
+            progress.PrepareRefuge();
+            refugeNews = progress.RefugeNews;
             SyncOnline();
         }
 
@@ -119,6 +121,7 @@ namespace FugaLotada.Game
             ads.Tick();
             Measure();
             UpdateOnline();
+            TickRefuge();
             if (refuge.Open) refuge.Update(); else world.Update();
             bool playing = screen == Screens.Playing;
             sfx.Music(!playing ? "m_menu" : world.Alert > 0 || world.Attacking ? "m_perigo" : "m_jogo");
@@ -311,6 +314,7 @@ namespace FugaLotada.Game
                 else if (info == Info.Opinion) CloseOpinion();
                 else if (info != Info.None) info = Info.None;
                 else if (screen == Screens.Playing) Leave();
+                else if (CloseSheet()) { }
                 else if (screen != Screens.Menu && !BackOnline()) { CloseRefuge(); OpenMenu(); }
                 Event.current.Use();
             }
@@ -415,6 +419,7 @@ namespace FugaLotada.Game
                 return;
             }
             if (Button(new Rect(550, y + 280, 310, 130), T("refuge"))) { OpenRefuge(); return; }
+            if (refugeNews) Icon(Around(new Vector2(848, y + 292), 62), "novo");
             if (Button(new Rect(220, y + 430, 310, 130), T("missions"))) { screen = Screens.Missions; return; }
             if (Button(new Rect(550, y + 430, 310, 130), T(sfx.Muted ? "sound_off" : "sound_on")))
             {
@@ -513,93 +518,12 @@ namespace FugaLotada.Game
             if (Button(new Rect(340, height - 180, 400, 120), T("back"))) screen = Screens.Menu;
         }
 
-        /// <summary>Abre o acampamento 3D; o que foi construído desde a última visita surge na frente do jogador.</summary>
-        void OpenRefuge()
-        {
-            screen = Screens.Refuge;
-            speech = null;
-            looked = -1;
-            world.Show(false);
-            refuge.Show(progress.BuiltCount, store.Get("refugeSeen", 0), RefugeArea, progress.StoryReady ? progress.Story : -1);
-            store.Set("refugeSeen", progress.BuiltCount);
-            StartStory();
-            PlayerPrefs.Save();
-        }
-
-        void CloseRefuge()
-        {
-            if (!refuge.Open) return;
-            refuge.Hide();
-            world.Show(true);
-        }
-
-        Rect RefugeArea => new Rect(left * scale, Screen.safeArea.yMin + 200 * scale, Width * scale, (height - 270 - 200) * scale);
-
-        string speech;
-        int speaker, looked = -1;
-        float speechAt, lookedAt;
-
-        void DrawRefuge()
-        {
-            int built = progress.BuiltCount;
-            Icon(new Rect(-left, -top, Screen.width / scale, top + 262), null, new Color(.04f, .05f, .06f, .82f));
-            Text(new Rect(0, 14, Width, 100), T("refuge"), new GUIStyle(title) { fontSize = 84 });
-            Text(new Rect(0, 104, Width, 50), T("rescued", progress.Rescued), small, Soft);
-            if (built < Progress.Buildings.Length)
-            {
-                int from = built == 0 ? 0 : Progress.Buildings[built - 1], to = Progress.Buildings[built];
-                Bar(new Rect(120, 162, Width - 240, 24), (progress.Rescued - from) / (float)(to - from), Orange);
-                Text(new Rect(40, 194, Width - 80, 55), T("build_left", to - progress.Rescued, T("b" + built)), small, Orange);
-            }
-            else Text(new Rect(40, 170, Width - 80, 60), T("refuge_done"), label, Orange);
-
-            float now = Time.unscaledTime;
-            if (built < Progress.Buildings.Length)
-            {
-                var at = Point(Vector3.Scale(refuge.Top(built), new Vector3(1, .12f, 1)));
-                Icon(Around(at, 78), "disco", new Color(.03f, .03f, .04f, .8f));
-                Icon(Around(at, 58), "cadeado", new Color(1, .85f, .5f));
-            }
-            if (refuge.Fresh >= 0)
-            {
-                float y = height * .30f;
-                Icon(new Rect(-left, y, Screen.width / scale, 130), null, new Color(.03f, .04f, .05f, .82f));
-                Text(new Rect(20, y, Width - 40, 130), T("fresh", T("b" + refuge.Fresh)), new GUIStyle(title) { fontSize = 78 }, Orange);
-            }
-            else if (looked >= 0 && now < lookedAt + 2.6f)
-                Balloon(Point(looked < built ? refuge.Top(looked) : Vector3.Scale(refuge.Top(looked), new Vector3(1, .5f, 1))),
-                    looked < built ? T("b" + looked) : T("build_left", Progress.Buildings[looked] - progress.Rescued, T("b" + looked)));
-            if (speech != null && now < speechAt + 3) Balloon(Point(refuge.Head(speaker)), speech);
-
-            float bottom = height - 175;
-            Icon(new Rect(-left, bottom - 25, Screen.width / scale, 260), null, new Color(.04f, .05f, .06f, .82f));
-            if (story == null && Button(new Rect(90, bottom, 380, 130), T("back"))) { CloseRefuge(); OpenMenu(); return; }
-            if (story != null) { DrawStory(bottom); return; }
-            if (Button(new Rect(500, bottom, 490, 130), T("play"), action)) { CloseRefuge(); Load(progress.Unlocked); return; }
-            if (progress.Story == 1 && Button(new Rect(190, bottom - 150, 700, 110), T("special"), action)) { StartSpecial(); return; }
-
-            var e = Event.current;
-            if (e.type != EventType.MouseDown || e.button != 0 || e.mousePosition.y < 262 || e.mousePosition.y > bottom - 25) return;
-            var (person, building) = refuge.Pick(new Vector2((e.mousePosition.x + left) * scale, Screen.height - (e.mousePosition.y + top) * scale));
-            if (person >= 0)
-            {
-                int role = refuge.RoleOf(person);
-                speech = T(role == 1 ? "sp_garden" : role == 2 ? "sp_fire" : role == 3 ? "sp_kid" : role == 4 ? "sp_guard" : role == 5 ? "sp_doctor" : "sp" + UnityEngine.Random.Range(0, 6));
-                speaker = person;
-                speechAt = now;
-                looked = -1;
-                sfx.Play("clique");
-            }
-            else if (building >= 0) { looked = building; lookedAt = now; speech = null; sfx.Play("clique"); }
-            e.Use();
-        }
-
         /// <summary>Balão de fala com a ponta no lugar indicado, sempre dentro da tela.</summary>
         void Balloon(Vector2 at, string text)
         {
             var style = new GUIStyle(small);
             float w = Mathf.Min(620, style.CalcSize(new GUIContent(text)).x + 60), h = style.CalcHeight(new GUIContent(text), w - 40) + 28;
-            var r = new Rect(Mathf.Clamp(at.x - w / 2, 14, Width - w - 14), Mathf.Max(275, at.y - h - 22), w, h);
+            var r = new Rect(Mathf.Clamp(at.x - w / 2, 14, Width - w - 14), Mathf.Max(325, at.y - h - 22), w, h);
             Slab(new Rect(r.x - 4, r.y - 4, r.width + 8, r.height + 8), new Color(1, .6f, .2f, .95f));
             Slab(r, new Color(.05f, .06f, .08f, .97f));
             Icon(new Rect(at.x - 9, r.yMax + 2, 18, 18), "disco", new Color(1, .6f, .2f, .95f));
@@ -691,7 +615,7 @@ namespace FugaLotada.Game
                     : message.StartsWith("hint_") ? new Color(1, .86f, .35f)
                     : message == "path_free" || message == "combo_on" || message == "muffled" || message == "shielded" || message.StartsWith("used") ? new Color(.6f, 1, .65f) : Color.white);
                 if (mode == Mode.Campaign) DrawButtons(height - 190);
-                else Text(new Rect(60, height - 180, Width - 120, 130), T("no_helps"), small, Soft);
+                else Text(new Rect(60, height - 180, Width - 120, 130), T(mode == Mode.Special ? "m_safe" : "no_helps"), small, Soft);
             }
             if (tutorial != null) DrawTutorial();
             else if (finished && game.Status == GameStatus.Won) { if (mode == Mode.Campaign) DrawVictory(); else DrawOutsideVictory(); }
@@ -948,6 +872,7 @@ namespace FugaLotada.Game
                 }
             }
             DrawPath();
+            DrawMissionMark();
             if (world.GateMark.HasValue) Tag(world.GateMark.Value, "portao", T("zombie_left", game.Level.GateUntil - game.CarsLeft));
             if (world.ClosedMark.HasValue) Tag(world.ClosedMark.Value, "portao", T("closed_left", game.Level.SlotOpensAt - game.CarsLeft));
             if (pending >= 0) Icon(Around(Point(world.CarTop(pending)), 110 + 14 * Mathf.Sin(time * 8)), "onda", Orange);
@@ -1217,6 +1142,7 @@ namespace FugaLotada.Game
             if (reward.Item >= 0) news.Add((ItemIcons[reward.Item], T(reward.Supply ? "supply" : "got_item", T("item" + reward.Item)), good));
             if (reward.Missions != null)
                 foreach (var m in reward.Missions) news.Add(("alvo", T("mission_done", T("m" + (int)m.Kind, m.Goal), m.Coins), good));
+            if (reward.RefugeReady) news.Add(("caixa", T("city_ready"), good));
             if (reward.Chest) news.Add(("bau", reward.ChestItem >= 0 ? T("chest_open_item", reward.ChestCoins, T("item" + reward.ChestItem)) : T("chest_open", reward.ChestCoins), good));
             bool building = reward.Building >= 0, more = levelNumber < LevelGenerator.LevelCount;
             if (reward.ComboRecord) news.Insert(0, ("raio", T("combo_record", game.BestCombo), good));
@@ -1285,8 +1211,9 @@ namespace FugaLotada.Game
             if (building)
             {
                 GUI.DrawTexture(new Rect(box.x + 50, y + 10, 220, 220), Modelos.Texture("Refugio/r" + reward.Building), ScaleMode.ScaleToFit);
-                Text(new Rect(box.x + 290, y + 5, box.width - 330, 110), T("built", T("b" + reward.Building)), small, Orange);
-                if (Button(new Rect(box.x + 300, y + 120, 480, 105), T("see_refuge"))) { OpenRefuge(); return; }
+                Text(new Rect(box.x + 285, y + 2, box.width - 310, 50), T("fresh", T("b" + reward.Building)), label, Orange);
+                Text(new Rect(box.x + 285, y + 50, box.width - 310, 84), Purpose(reward.Building), tiny);
+                if (Button(new Rect(box.x + 300, y + 136, 480, 95), T("see_refuge"))) { OpenRefuge(); return; }
             }
 
             if (Online && Button(new Rect(box.x + 270, box.yMax - 268, 420, 86), T("challenge"))) { ChallengeFromVictory(); return; }

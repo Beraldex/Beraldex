@@ -45,8 +45,6 @@ namespace FugaLotada.Core
             { "hard", new[] { "HARD", "DIFÍCIL", "DIFÍCIL" } },
             { "refuge", new[] { "Refuge", "Refúgio", "Refugio" } },
             { "rescued", new[] { "Survivors rescued: {0}", "Sobreviventes resgatados: {0}", "Supervivientes rescatados: {0}" } },
-            { "refuge_done", new[] { "The refuge is complete!", "O refúgio está completo!", "¡El refugio está completo!" } },
-            { "built", new[] { "The rescued people built: {0}", "As pessoas salvas construíram: {0}", "Las personas salvadas construyeron: {0}" } },
             { "daily", new[] { "Daily gift: +{0}", "Prêmio diário: +{0}", "Premio diario: +{0}" } },
             { "streak", new[] { "Win streak: {0}", "Vitórias seguidas: {0}", "Victorias seguidas: {0}" } },
             { "streak_bonus", new[] { "Streak bonus: +{0}", "Bônus de sequência: +{0}", "Bono de racha: +{0}" } },
@@ -147,7 +145,6 @@ namespace FugaLotada.Core
             { "chest_open_item", new[] { "The supply chest opened! +{0} and {1}", "O baú abriu! +{0} e {1}", "¡Se abrió el cofre! +{0} y {1}" } },
             { "see_refuge", new[] { "See the refuge", "Ver o refúgio", "Ver el refugio" } },
             { "fresh", new[] { "New: {0}!", "Novo no refúgio: {0}!", "Nuevo: ¡{0}!" } },
-            { "refuge_tap", new[] { "Tap people and buildings", "Toque nas pessoas e nas construções", "Toca a las personas y los edificios" } },
             { "symbols_on", new[] { "Color symbols: on", "Símbolos nas cores: ligados", "Símbolos de color: sí" } },
             { "symbols_off", new[] { "Color symbols: off", "Símbolos nas cores: desligados", "Símbolos de color: no" } },
             { "sp0", new[] { "Thank you for saving me!", "Obrigado por me salvar!", "¡Gracias por salvarme!" } },
@@ -178,12 +175,17 @@ namespace FugaLotada.Core
             { "th14", new[] { "Forest", "Floresta", "Bosque" } },
         };
 
-        public static IEnumerable<string> Keys => Table.Keys.Concat(More.Keys);
+        public static IEnumerable<string> Keys => Table.Keys.Concat(More.Keys).Concat(City.Keys).Concat(Trips.Keys).Concat(Social.Keys);
 
         public static string Get(Language language, string key, params object[] args)
         {
-            var text = (Table.TryGetValue(key, out var row) ? row : More[key])[(int)language];
-            return args.Length == 0 ? text : string.Format(text, args);
+            var text = (Table.TryGetValue(key, out var row) || City.TryGetValue(key, out row) || Trips.TryGetValue(key, out row) || Social.TryGetValue(key, out row) ? row : More[key])[(int)language];
+            return args.Length == 0 ? text : Plural(string.Format(text, args));
         }
+
+        /// <summary>"1 fase(s)" vira "1 fase" e "2 fase(s)" vira "2 fases": o número logo antes decide.</summary>
+        static string Plural(string text) => text.IndexOf("s)", System.StringComparison.Ordinal) < 0 ? text
+            : System.Text.RegularExpressions.Regex.Replace(text, @"(\d+)(?:[^\d()]*\((?:s|es)\))+", m => m.Groups[1].Value == "1"
+                ? System.Text.RegularExpressions.Regex.Replace(m.Value, @"\(\w+\)", "") : m.Value.Replace("(", "").Replace(")", ""));
     }
 }

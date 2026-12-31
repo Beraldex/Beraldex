@@ -69,6 +69,8 @@ namespace FugaLotada.Game
             if (!Online || !online.Joined) return;
             online.SyncCampaign(progress);
             online.Flush();
+            online.SyncCity(CityLook.Of(progress));
+            if (screen == Screens.Menu) LoadSocial();
             if (screen == Screens.Menu) online.SyncSave(a => { if (online.Conflict.HasValue) PlayerPrefs.Save(); });
         }
 
@@ -93,12 +95,14 @@ namespace FugaLotada.Game
         /// <summary>Sem conexão, o resultado fica na fila; a tela de vitória avisa depois de alguns segundos.</summary>
         bool Unsent => sentId != null && online.Outbox.Any(o => o.Id == sentId);
 
-        static string ErrorKey(string error)
+        string ErrorKey(string error)
         {
+            // Longe das telas de código, "não encontrado" quer dizer que a amizade ou o resgate acabou.
+            if (error == "unknown" && (screen == Screens.Visit || screen == Screens.Person || screen == Screens.Pick || screen == Screens.Rescue)) return "e_gone";
             switch (error)
             {
                 case "offline": case "slow": case "unknown": case "expired": case "revoked": case "self": case "answered":
-                case "version": case "invalid": case "week": case "limit": case "early": case "closed": case "auth": return "e_" + error;
+                case "version": case "invalid": case "week": case "limit": case "early": case "closed": case "auth": case "private": case "gifted": case "gifts": return "e_" + error;
                 case "board": return "e_version";
                 default: return "e_other";
             }
@@ -165,7 +169,9 @@ namespace FugaLotada.Game
                 case var _ when typing != null: typing = null; return true;
                 case Screens.Join: screen = beforeJoin; if (screen == Screens.Invite) reload?.Invoke(); return true;
                 case Screens.Week: case Screens.Friends: OpenRanking(); return true;
-                case Screens.Person: case Screens.Profile: case Screens.Duel: OpenFriends(); return true;
+                case Screens.Person: case Screens.Profile: case Screens.Duel: case Screens.Rescue: OpenFriends(); return true;
+                case Screens.Visit: CloseRefuge(); Go(Screens.Person); return true;
+                case Screens.Pick: if (!pickTo.IsNull) pickTo = Json0; else BackToGame(); return true;
                 case Screens.Share: CloseShare(); return true;
                 default: return false; // ranking e convite voltam para o menu
             }
@@ -177,11 +183,12 @@ namespace FugaLotada.Game
             if (!Online) return;
             if (Button(r, "")) { OpenRanking(); return; }
             Icon(new Rect(r.x + 10, r.y + 10, r.width - 20, r.height - 20), "trofeu");
+            if (FriendNews) Icon(Around(new Vector2(r.xMax - 4, r.y + 6), 52), "novo");
         }
 
         void DrawOnline()
         {
-            Shade(.86f);
+            if (screen != Screens.Visit) Shade(.86f);
             if (screen == Screens.Join) DrawJoin();
             else if (screen == Screens.Ranking) DrawRanking();
             else if (screen == Screens.Week) DrawWeek();
@@ -191,9 +198,12 @@ namespace FugaLotada.Game
             else if (screen == Screens.Invite) DrawInvite();
             else if (screen == Screens.Duel) DrawDuel();
             else if (screen == Screens.Share) DrawShare();
+            else if (screen == Screens.Visit) DrawVisit();
+            else if (screen == Screens.Pick) DrawPick();
+            else if (screen == Screens.Rescue) DrawRescue();
             if (LocalServer) Text(new Rect(0, height - 40, Width, 38), T("local_test"), new GUIStyle(tiny) { fontSize = 26 }, new Color(1, .8f, .3f));
             if (toast == null || Time.unscaledTime > toastAt + 3.5f) return;
-            var r = new Rect(90, height - 330, Width - 180, 110);
+            var r = new Rect(60, height - 340, Width - 120, 130);
             Slab(r, new Color(.1f, .13f, .17f, .98f));
             Text(new Rect(r.x + 20, r.y, r.width - 40, r.height), toast, small);
         }
@@ -353,6 +363,7 @@ namespace FugaLotada.Game
             if (Button(new Rect(Width - 330, 58, 290, 84), T("how"), new GUIStyle(button) { fontSize = 34 })) info = Info.Rules;
             if (Button(new Rect(40, 58, 84, 84), "")) { Go(Screens.Friends); OpenFriends(); return; }
             Icon(new Rect(50, 68, 64, 64), "amigos");
+            if (FriendNews) Icon(Around(new Vector2(120, 64), 48), "novo");
 
             if (Tab(new Rect(40, 170, 495, 92), "global", scope == "global")) { scope = "global"; LoadRanking(0); }
             if (Tab(new Rect(545, 170, 495, 92), "friends", scope == "friends")) { scope = "friends"; LoadRanking(0); }
@@ -525,6 +536,7 @@ namespace FugaLotada.Game
             duels = Json0;
             Fetch(online.Friends);
             online.Challenges(a => { if (a.Ok) duels = a.Data; });
+            LoadSocial();
         }
 
         void DrawFriends()
@@ -549,6 +561,13 @@ namespace FugaLotada.Game
             const float w = Width - 60;
             var left = new GUIStyle(small) { alignment = TextAnchor.MiddleLeft, wordWrap = false, clipping = TextClipping.Clip };
             void Section(string key) { Text(new Rect(10, y, w, 70), T(key), new GUIStyle(label) { alignment = TextAnchor.MiddleLeft }, Orange); y += 74; }
+            if (Social["gifts"].Int > 0)
+            {
+                if (Button(new Rect(0, y, w, 104), T("gift_take", Social["gifts"].Int), new GUIStyle(action) { fontSize = 46 })) { TakeGifts(); return y; }
+                y += 118;
+            }
+            Section("rescue");
+            y = DrawRescueList(y, w) + 14;
             Section("duels");
             var list = duels["list"].Items;
             if (list.Count == 0) { Text(new Rect(20, y, w - 40, 90), T("no_duels"), small, Soft); y += 100; }
@@ -568,7 +587,7 @@ namespace FugaLotada.Game
             if (data["friends"].Items.Count == 0) { Text(new Rect(20, y, w - 40, 100), T("no_friends"), small, Soft); y += 110; }
             foreach (var f in data["friends"].Items)
             {
-                if (Button(new Rect(0, y, w, 96), "")) { person = f; screen = Screens.Person; return y; }
+                if (Button(new Rect(0, y, w, 96), "")) { person = f; Go(Screens.Person); return y; }
                 Avatar(Around(new Vector2(62, y + 48), 70), f);
                 Text(new Rect(120, y, w - 220, 96), f["nick"].Text, left);
                 Text(new Rect(w - 90, y, 70, 96), "...", label, Soft);
@@ -603,19 +622,6 @@ namespace FugaLotada.Game
             return y;
         }
 
-        void DrawPerson()
-        {
-            Avatar(Around(new Vector2(Width / 2, 330), 230), person);
-            Text(new Rect(0, 470, Width, 110), person["nick"].Text, title);
-            string handle = person["handle"].Text;
-            void Act(float y, string key) { if (Button(new Rect(190, y, 700, 125), T(key))) Do(d => online.Friend(handle, key, d), "done", key == "report" ? (Action)null : OpenFriends); }
-            Act(680, "remove");
-            Act(830, "block");
-            Act(980, "report");
-            Text(new Rect(120, 1130, Width - 240, 130), T("block_info"), small, Soft);
-            BackButton();
-        }
-
         // ---------------------------------------------------------------- digitar um código
 
         string typing;      // o texto sendo digitado, ou null
@@ -645,7 +651,7 @@ namespace FugaLotada.Game
             return code.Length == (typingRecovery ? 20 : OnlineClient.CodeLength) ? code : (text ?? "").Replace("\r", "").Replace('\n', ' ').Trim();
         }
 
-        void OpenProfileAfterRecovery() { Go(Screens.Profile); online.SaveOn = true; online.SyncSave(); }
+        void OpenProfileAfterRecovery() { socialData = Json0; Go(Screens.Profile); online.SaveOn = true; online.SyncSave(); }
 
         void DrawTyping()
         {
@@ -717,6 +723,8 @@ namespace FugaLotada.Game
                     if (Tab(new Rect(i * 335, y + 62, 325, 92), "opt_" + options[i], me[field].Text == options[i])) { string v = options[i], f = field; online.ChangeMe(f, v); }
                 y += 185;
             }
+            DrawVisits(new Rect(0, y, w, 300));
+            y += 315;
             if (Button(new Rect(0, y, w, 100), T(online.SaveOn ? "save_on" : "save_off"))) { online.SaveOn = !online.SaveOn; online.SyncSave(); PlayerPrefs.Save(); }
             y += 115;
             if (Button(new Rect(0, y, w, 100), T("recovery"))) online.NewRecoveryCode(a => { if (a.Ok) recoveryCode = a.Data["code"].Text; else Toast(T(ErrorKey(a.Error))); });
@@ -802,7 +810,7 @@ namespace FugaLotada.Game
         static Json Mine(Json d) => d["results"].Items.FirstOrDefault(r => r["me"].Bool) ?? Json0;
         /// <summary>Contra quem eu jogo: quem criou o desafio ou, no meu, quem respondeu melhor.</summary>
         static Json Rival(Json d) => d["results"].Items.FirstOrDefault(r => !r["me"].Bool && (d["mine"].Bool || d["rematch"].Bool || r["owner"].Bool))
-            ?? (d["rematch"].Bool ? d[d["mine"].Bool ? "to" : "from"] : Json0);
+            ?? (!d["to"].IsNull ? d[d["mine"].Bool ? "to" : "from"] : Json0);
 
         /// <summary>De onde veio o tabuleiro do desafio.</summary>
         string BoardName(Json d) => T(d["seed"].Int < 0 ? "board_level" : d["rematch"].Bool ? "board_rematch" : "board_week", d["number"].Int);
@@ -851,12 +859,12 @@ namespace FugaLotada.Game
 
                 float y = 1160;
                 // No empate o próximo passo é um tabuleiro novo; tentar de novo só aparece se ainda der para passar a marca.
-                bool draw = IsDraw(d);
+                bool draw = IsDraw(d), linked = mineOnly && d["to"].IsNull;
                 if (draw && Button(new Rect(190, y, 700, 140), T("rematch_new"), new GUIStyle(action) { fontSize = 54 })) Rematch();
                 if (draw && open && !mineOnly && fits && !IsTop(d, Mine(d)["part"]["score"].Int) && Button(new Rect(190, y + 160, 700, 115), T("replay"))) { PlayDuel(d); return; }
-                if (draw && open && mineOnly && Button(new Rect(190, y + 160, 700, 115), T("share"))) { ShareDuel(d); return; }
+                if (draw && open && linked && Button(new Rect(190, y + 160, 700, 115), T("share"))) { ShareDuel(d); return; }
                 if (!draw && open && !mineOnly && fits && Button(new Rect(190, y, 700, 140), T(Mine(d).IsNull ? "duel_play" : "replay"), action)) { PlayDuel(d); return; }
-                if (!draw && open && mineOnly && Button(new Rect(190, y, 700, 140), T("share"), action)) { ShareDuel(d); return; }
+                if (!draw && open && linked && Button(new Rect(190, y, 700, 140), T("share"), action)) { ShareDuel(d); return; }
                 if (!draw && !Mine(d).IsNull && !rival["part"].IsNull && Button(new Rect(190, y + 160, 700, 115), T("rematch"))) Rematch();
                 if (open && d["mine"].Bool && Button(new Rect(190, y + 290, 700, 95), T("cancel"), new GUIStyle(button) { fontSize = 38 })) { string code = duelCode; Do(x => online.Revoke(code, x), "done", OpenFriends); }
             }
@@ -903,7 +911,7 @@ namespace FugaLotada.Game
             board = new Board(levelNumber);
             Need(() =>
             {
-                if (game.Helps == 0) CreateDuel();
+                if (game.Helps == 0) PickFriend();
                 else { Go(Screens.Share); shareCode = null; }
             });
         }
@@ -911,15 +919,21 @@ namespace FugaLotada.Game
         string duelKey;
         GameState duelGame;
 
+        /// <summary>Repetir o pedido da mesma partida para a mesma pessoa devolve o mesmo desafio.</summary>
+        string DuelKey(string to)
+        {
+            if (duelGame != game) { duelGame = game; duelKey = OnlineClient.NewKey(); }
+            return duelKey + to;
+        }
+
         void CreateDuel()
         {
-            // Repetir o pedido da mesma partida devolve o mesmo desafio.
-            if (duelGame != game) { duelGame = game; duelKey = OnlineClient.NewKey(); }
+            string key = DuelKey("");
             var played = game;
             var on = board;
             Go(Screens.Share);
             shareCode = "";
-            Fetch(d => online.Challenge(duelKey, on, played, d), () => OpenShare(DuelMessage(played.Level, played.BestCombo, Boards.ScoreOf(played).Total), data["url"].Text, data["code"].Text, BackToGame));
+            Fetch(d => online.Challenge(key, on, played, d), () => OpenShare(DuelMessage(played.Level, played.BestCombo, Boards.ScoreOf(played).Total), data["url"].Text, data["code"].Text, BackToGame));
         }
 
         void BackToGame() { if (mode == Mode.Practice) Leave(); else screen = Screens.Playing; }

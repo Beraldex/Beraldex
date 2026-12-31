@@ -36,5 +36,9 @@ namespace FugaLotada.Core
         public int[] Solution;
         /// <summary>A ambulância da missão especial, ou -1.</summary>
         public int Ambulance = -1;
+        /// <summary>Carro marcado na missão do Max, ou -1. É só um desenho.</summary>
+        public int Marked = -1;
+        /// <summary>Lugar na fila de quem a missão procura, ou -1. A pessoa continua com a mesma cor e a mesma vez.</summary>
+        public int Guest = -1;
     }
 }

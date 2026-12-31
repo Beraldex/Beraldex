@@ -7,9 +7,13 @@ using FugaLotada.Core;
 // Uso: dotnet run -c Release --project ferramentas            (só mede)
 //      dotnet run -c Release --project ferramentas -- ajustar (recalibra e grava a tabela)
 //      dotnet run -c Release --project ferramentas -- medir saida.csv   (fases 1 a 40, três perfis, 100 partidas cada)
+//      dotnet run -c Release --project ferramentas -- economia ferramentas/referencia-40.csv   (o que as fases 1 a 40 rendem)
+//      dotnet run -c Release --project ferramentas -- refugio           (com e sem visitas ao refúgio; missões especiais)
 //      dotnet run -c Release --project ferramentas -- testar            (compara mudanças nas fases 10, 20, 30, 34 e 40)
 if (args.Contains("ajustar")) Calibrate();
 else if (args.Contains("medir")) MeasureAll(args.Last());
+else if (args.Contains("refugio")) Economia.Compare();
+else if (args.Contains("economia")) Economia.Save(args.Last());
 else if (args.Contains("testar")) Experiments();
 else if (args.Contains("estudar")) Study();
 else if (args.Contains("avisos")) Hints();

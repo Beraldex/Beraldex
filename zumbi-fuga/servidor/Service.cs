@@ -29,7 +29,7 @@ namespace FugaLotada.Server
     /// Identidade, ranking, amizades e desafios. Quem decide pontos, prazos e semanas é sempre este lado:
     /// o jogo manda só os toques. Uma operação por vez, cada uma em uma transação.
     /// </summary>
-    public sealed class Service : IDisposable
+    public sealed partial class Service : IDisposable
     {
         public const int InviteDays = 7, ChallengeDays = 14, MaxFriends = 200, MaxOpenInvites = 20, InviteUses = 10, PageSize = 25, Top = 100;
         const string CodeLetters = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS challenges(code TEXT PRIMARY KEY, player INTEGER NOT 
 CREATE TABLE IF NOT EXISTS results(code TEXT NOT NULL REFERENCES challenges ON DELETE CASCADE, player INTEGER NOT NULL REFERENCES players ON DELETE CASCADE,
   score INTEGER NOT NULL, stars INTEGER NOT NULL, combo INTEGER NOT NULL, quiet INTEGER NOT NULL, tries INTEGER NOT NULL, moves TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(code, player));
 CREATE TABLE IF NOT EXISTS saves(player INTEGER PRIMARY KEY REFERENCES players ON DELETE CASCADE, rev INTEGER NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS done(player INTEGER NOT NULL REFERENCES players ON DELETE CASCADE, key TEXT NOT NULL, answer TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(player, key));");
+CREATE TABLE IF NOT EXISTS done(player INTEGER NOT NULL REFERENCES players ON DELETE CASCADE, key TEXT NOT NULL, answer TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(player, key));" + SocialTables);
         }
 
         public void Dispose() => db.Dispose();
@@ -383,8 +383,11 @@ CREATE TABLE IF NOT EXISTS done(player INTEGER NOT NULL REFERENCES players ON DE
             if (other == null || other.Id == me.Id) throw new Refused(404, "unknown");
             switch (action)
             {
-                case "remove": return Run("DELETE FROM friends WHERE (a=$1 AND b=$2) OR (a=$2 AND b=$1)", me.Id, other.Id);
+                case "remove":
+                    PartWays(me.Id, other.Id);
+                    return Run("DELETE FROM friends WHERE (a=$1 AND b=$2) OR (a=$2 AND b=$1)", me.Id, other.Id);
                 case "block":
+                    PartWays(me.Id, other.Id);
                     Run("DELETE FROM friends WHERE (a=$1 AND b=$2) OR (a=$2 AND b=$1)", me.Id, other.Id);
                     return Run("INSERT OR IGNORE INTO blocks VALUES($1,$2)", me.Id, other.Id);
                 case "unblock": return Run("DELETE FROM blocks WHERE a=$1 AND b=$2", me.Id, other.Id);
@@ -428,7 +431,7 @@ CREATE TABLE IF NOT EXISTS done(player INTEGER NOT NULL REFERENCES players ON DE
         {
             var d = List("SELECT " + DuelFields + " FROM challenges WHERE code=$1", ReadDuel, code).FirstOrDefault();
             if (d == null || Blocked(me.Id, d.Player)) throw new Refused(404, "unknown");
-            // Uma revanche é só entre os dois.
+            // Uma revanche ou um desafio direto é só entre os dois.
             if (d.Target > 0 && me.Id != d.Target && me.Id != d.Player) throw new Refused(404, "unknown");
             return d;
         }
@@ -455,15 +458,18 @@ CREATE TABLE IF NOT EXISTS done(player INTEGER NOT NULL REFERENCES players ON DE
         }
 
         /// <summary>Publica a marca de quem desafia, já conferida. Chamar dentro de Once.</summary>
-        public Duel NewChallenge(Player me, Run run)
+        public Duel NewChallenge(Player me, Run run, string to = null)
         {
+            // Direto para um amigo: só ele vê e responde.
+            var friend = string.IsNullOrEmpty(to) ? null : Other(me, to);
+            if (friend != null && friend.Invites == "none") throw new Refused(403, "closed");
             if (run.Number < 1 || run.Number > LevelGenerator.LevelCount || run.Seed > 50000000) throw new Refused(400, "board");
             // Só tabuleiros que o servidor conhece: a campanha e os da semana atual.
             var board = new Board(run.Number, run.Seed);
             if (!board.Campaign && !Enumerable.Range(0, Boards.WeeklyLevels.Length).Any(i => Boards.Weekly(Week, i).Equals(board)) && Number("SELECT count(*) FROM challenges WHERE number=$1 AND seed=$2", board.Number, board.Seed) == 0)
                 throw new Refused(400, "board");
             var score = Judge(Build(board), run);
-            string code = Open(me, 0, null, board);
+            string code = Open(me, friend?.Id ?? 0, null, board);
             SaveResult(code, me, score, run.Moves);
             return Fill(me, Find(me, code));
         }
@@ -474,7 +480,7 @@ CREATE TABLE IF NOT EXISTS done(player INTEGER NOT NULL REFERENCES players ON DE
             var d = Find(me, code);
             if (d.Revoked) throw new Refused(410, "revoked");
             if (d.Expires <= Time) throw new Refused(410, "expired");
-            if (me.Id == d.Player && d.Target == 0) throw new Refused(409, "self");
+            if (me.Id == d.Player && d.Parent == "") throw new Refused(409, "self");
             if (d.Rules != Boards.Rules) throw new Refused(409, "version");
             SaveResult(code, me, Judge(Build(new Board(d.Number, d.Seed)), run), run.Moves);
             return Fill(me, d);

@@ -7,13 +7,13 @@ namespace FugaLotada.Game
     /// <summary>Partidas fora da campanha e a história do refúgio. Nada aqui dá moedas, itens ou fases, a não ser o prêmio único da missão.</summary>
     public sealed partial class PrototypeApp
     {
-        enum Mode { Campaign, Weekly, Challenge, Practice, Special }
+        enum Mode { Campaign, Weekly, Challenge, Practice, Special, Rescue }
         Mode mode;
         Board board;       // o tabuleiro fora da campanha
         int boardIndex, boardWeek;
 
         string GameName => mode == Mode.Campaign ? T("level", levelNumber) : mode == Mode.Weekly ? T("board", boardIndex + 1)
-            : T(mode == Mode.Challenge ? "duel" : mode == Mode.Practice ? "practice" : "special_short");
+            : mode == Mode.Challenge ? T("duel") : mode == Mode.Practice ? T("practice") : mode == Mode.Rescue ? T("rescue") : MissionText("ms", special);
 
         void Play(Board board, Mode kind)
         {
@@ -22,14 +22,19 @@ namespace FugaLotada.Game
             Begin(board.Build(), kind);
         }
 
-        void StartSpecial() { CloseRefuge(); Begin(SpecialMission.Ambulance(), Mode.Special); }
+        void StartSpecial(Special s)
+        {
+            special = s;
+            CloseRefuge();
+            Begin(SpecialMission.Build(s), Mode.Special);
+        }
 
         void Retry()
         {
             metrics.Count("retry");
             Dados.Event($"denovo:{DataLevel}:{DataPoint}");
             if (mode == Mode.Campaign) Load(levelNumber);
-            else if (mode == Mode.Special) StartSpecial();
+            else if (mode == Mode.Special) StartSpecial(special);
             else Play(board, mode);
         }
 
@@ -44,12 +49,13 @@ namespace FugaLotada.Game
             if (from == Mode.Weekly) OpenWeek();
             else if (from == Mode.Challenge) OpenDuel(duelCode);
             else if (from == Mode.Special) OpenRefuge();
+            else if (from == Mode.Rescue) OpenRescue(rescueCode);
         }
 
         /// <summary>Explica o que o tabuleiro tem e o jogador ainda não viu na campanha.</summary>
         IEnumerable<string> TutorialsOutside(Level level)
         {
-            if (mode == Mode.Special) { if (FirstTime("tut_special")) yield return "tut_special"; yield break; }
+            if (mode == Mode.Special && special == Special.Ambulance && FirstTime("tut_special")) yield return "tut_special";
             bool Has(System.Predicate<Car> test) => System.Array.Exists(level.Cars, test);
             var needs = new (bool here, int from, string key)[]
             {
@@ -66,17 +72,18 @@ namespace FugaLotada.Game
         {
             result = Json0;
             resultError = null;
-            if (mode == Mode.Special) { counted = 0; reward.Coins = progress.WinStory(); }
+            if (mode == Mode.Special) { counted = 0; haul = progress.WinMission(special); reward.Coins = haul.Coins; }
             else if (mode == Mode.Weekly) { metrics.Count("week"); sentId = online.SubmitWeekly(boardWeek, boardIndex, game); }
             else if (mode == Mode.Challenge) { metrics.Count("challengeDone"); sentId = online.SubmitChallenge(duelCode, game); }
+            else if (mode == Mode.Rescue) sentId = online.SubmitRescue(rescueCode, rescueSide, game);
         }
 
         /// <summary>A vitória fora da campanha mostra de onde vieram os pontos.</summary>
         void DrawOutsideVictory()
         {
             Shade(.45f * Appear(0));
-            bool special = mode == Mode.Special;
-            float size = special ? 960 : 1090;
+            bool mission = mode == Mode.Special;
+            float size = mission ? 985 : 1090;
             var box = new Rect(60, (height - size) / 2, Width - 120, size);
             GUI.Box(box, GUIContent.none, panel);
             Text(new Rect(box.x, box.y + 25, box.width, 120), T(narrow ? "won_close" : "won"), new GUIStyle(title) { fontSize = 104 }, narrow ? Orange : Color.white);
@@ -88,10 +95,11 @@ namespace FugaLotada.Game
                 if (pop > 0) Icon(Around(at, 180 * (1.6f - .6f * pop)), "estrela", new Color(1, 1, 1, pop));
             }
             float y = box.y + 380;
-            if (special)
+            if (mission)
             {
-                Icon(Around(new Vector2(Width / 2, y + 60), 130), "cruz");
-                Text(new Rect(box.x + 50, y + 140, box.width - 100, 120), T("special_won"), label, Orange);
+                Picture(Around(new Vector2(Width / 2, y + 50), 190), Hero(special), Progress.MissionPlace[(int)special]);
+                Text(new Rect(box.x + 50, y + 145, box.width - 100, 115), MissionText("mw", special), label, Orange);
+                if (haul.Items != null || haul.Food > 0) Text(new Rect(box.x + 40, y + 335, box.width - 80, 50), T("city_got", Contents(new Haul { Items = haul.Items, Food = haul.Food })), small, Good);
                 if (reward.Total > 0)
                 {
                     Icon(new Rect(Width / 2 - 125, y + 262, 80, 80), "moeda");
@@ -99,6 +107,18 @@ namespace FugaLotada.Game
                 }
                 if (Button(new Rect(box.x + 45, box.yMax - 165, 330, 130), T("replay"))) { Retry(); return; }
                 if (Button(new Rect(box.x + 395, box.yMax - 165, 520, 130), T("see_refuge"), action)) Leave();
+                return;
+            }
+
+            if (mode == Mode.Rescue)
+            {
+                Text(new Rect(box.x + 40, y, box.width - 80, 90), T("rescue_part", game.Level.Queue.Length), new GUIStyle(title) { fontSize = 62 }, Orange);
+                if (!result.IsNull) DrawRescueGoal(y + 120, result);
+                bool all = result["status"].Text == "done";
+                Text(new Rect(box.x + 45, y + 240, box.width - 90, 190), resultError != null ? T(resultError == "offline" ? "queued_part" : ErrorKey(resultError))
+                    : result.IsNull ? T(Unsent && Time.unscaledTime > finishedAt + 6 ? "queued_part" : "checking") : all ? T("rescue_done") + "\n" + T("rescue_new")
+                    : result["with"].IsNull ? T("rescue_alone") : T("rescue_wait", result["with"]["nick"].Text), label, all ? Good : Color.white);
+                if (Button(new Rect(box.center.x - 260, box.yMax - 165, 520, 130), T("go_on"), action)) Leave();
                 return;
             }
 
@@ -120,41 +140,9 @@ namespace FugaLotada.Game
             if (Button(new Rect(box.x + 45, box.yMax - 165, 330, 130), T("replay"))) { Retry(); return; }
             var go = new Rect(box.x + 395, box.yMax - 165, 520, 130);
             var style = new GUIStyle(action) { fontSize = 54 };
-            if (mode == Mode.Practice) { if (Button(go, T("publish"), style)) CreateDuel(); }
+            if (mode == Mode.Practice) { if (Button(go, T("publish"), style)) PickFriend(); }
             else if (mode == Mode.Challenge && !result.IsNull && IsDraw(result)) { if (Button(go, T("rematch"), style)) { Leave(); Rematch(); } }
             else if (Button(go, T(mode == Mode.Weekly ? "week_t" : "duel"), style)) Leave();
-        }
-
-        // ---------------------------------------------------------------- história
-
-        string story;    // "st1_" ou "st2_" enquanto a cena está na tela
-        int storyLine;
-
-        void StartStory()
-        {
-            story = progress.StoryScene ? progress.Story == 0 ? "st1_" : "st2_" : null;
-            storyLine = 0;
-        }
-
-        /// <summary>Três falas sobre o refúgio. Pular ou terminar guarda que a cena foi vista.</summary>
-        void DrawStory(float bottom)
-        {
-            var box = new Rect(40, bottom - 330, Width - 80, 300);
-            Slab(new Rect(box.x - 4, box.y - 4, box.width + 8, box.height + 8), new Color(1, .6f, .2f, .95f));
-            Slab(box, new Color(.05f, .06f, .08f, .97f));
-            Icon(Around(new Vector2(box.x + 90, box.center.y), 120), "disco", new Color(.16f, .19f, .23f));
-            Icon(Around(new Vector2(box.x + 90, box.center.y), 84), storyLine == 0 || story == "st2_" ? "cruz" : "pessoa");
-            Text(new Rect(box.x + 170, box.y + 20, box.width - 200, box.height - 40), T(story + storyLine), label);
-            if (Button(new Rect(90, bottom, 380, 130), T("skip"))) { EndStory(); return; }
-            if (Button(new Rect(500, bottom, 490, 130), T("go_on"), action) && ++storyLine > 2) EndStory();
-        }
-
-        void EndStory()
-        {
-            story = null;
-            progress.SeeStory();
-            PlayerPrefs.Save();
-            refuge.Show(progress.BuiltCount, progress.BuiltCount, RefugeArea, progress.Story);
         }
     }
 }

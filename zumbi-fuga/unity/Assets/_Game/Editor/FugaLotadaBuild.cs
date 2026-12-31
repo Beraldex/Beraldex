@@ -74,6 +74,40 @@ namespace FugaLotada.EditorTools
                 EditorApplication.Exit(1);
         }
 
+        /// <summary>Versão de teste com progressos prontos. Tem outro nome, então nunca toca no progresso do jogo instalado.</summary>
+        [MenuItem("Honk of the Dead/7. Gerar versão de teste do refúgio")]
+        public static void BuildDemo()
+        {
+            Configure();
+            string name = PlayerSettings.productName;
+            var http = PlayerSettings.insecureHttpOption;
+            PlayerSettings.productName = "Honk Refugio Teste";
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.defaultScreenWidth = 506;
+            PlayerSettings.defaultScreenHeight = 900;
+            PlayerSettings.resizableWindow = true;
+            PlayerSettings.insecureHttpOption = InsecureHttpOption.AlwaysAllowed;
+            UnityEditor.Build.Reporting.BuildReport report;
+            try
+            {
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { ScenePath },
+                    locationPathName = "Builds/Refugio/HonkRefugioTeste.exe",
+                    target = BuildTarget.StandaloneWindows64,
+                    extraScriptingDefines = new[] { "HONK_DEMO" }
+                });
+            }
+            finally
+            {
+                PlayerSettings.productName = name;
+                PlayerSettings.insecureHttpOption = http;
+                AssetDatabase.SaveAssets();
+            }
+            if (Application.isBatchMode && report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                EditorApplication.Exit(1);
+        }
+
         [MenuItem("Honk of the Dead/6. Gerar versão para navegador")]
         public static void BuildWeb()
         {

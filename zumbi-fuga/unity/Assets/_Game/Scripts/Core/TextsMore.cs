@@ -83,10 +83,7 @@ namespace FugaLotada.Core
             { "st2_2", new[] { "The ambulance now stands ready at the refuge.", "A ambulância agora fica de prontidão no refúgio.", "La ambulancia queda lista en el refugio." } },
             { "skip", new[] { "Skip", "Pular", "Saltar" } },
             { "go_on", new[] { "Continue", "Continuar", "Continuar" } },
-            { "special", new[] { "Mission: the ambulance", "Missão: a ambulância", "Misión: la ambulancia" } },
-            { "special_short", new[] { "Ambulance", "Ambulância", "Ambulancia" } },
             { "tut_special", new[] { "Special mission! The car with the cross is the ambulance. Take it out before the siren counter reaches zero, and save everyone. No helps here, and nothing changes in your levels.", "Missão especial! O carro com a cruz é a ambulância. Tire-a antes de o contador da sirene zerar e salve todo mundo. Aqui não há ajudas, e nada muda nas suas fases.", "¡Misión especial! El auto con la cruz es la ambulancia. Sácala antes de que el contador de la sirena llegue a cero y salva a todos. Aquí no hay ayudas y nada cambia en tus niveles." } },
-            { "special_won", new[] { "The ambulance is safe! See it at the refuge.", "A ambulância está salva! Veja no refúgio.", "¡La ambulancia está a salvo! Mírala en el refugio." } },
 
             // online: geral
             { "online", new[] { "Ranking and friends", "Ranking e amigos", "Ranking y amigos" } },
@@ -233,7 +230,7 @@ namespace FugaLotada.Core
             { "board_week", new[] { "Weekly, like level {0}", "Semanal, estilo fase {0}", "Semanal, estilo nivel {0}" } },
             { "tries", new[] { "tries: {0}", "tentativas: {0}", "intentos: {0}" } },
             { "rematch", new[] { "Rematch", "Revanche", "Revancha" } },
-            { "rematch_new", new[] { "Rematch on a new board", "Revanche em novo tabuleiro", "Revancha en tablero nuevo" } },
+            { "rematch_new", new[] { "Tie-break on a new board", "Desempatar com novo tabuleiro", "Desempatar con tablero nuevo" } },
             { "rematch_ready", new[] { "Rematch ready: a new board for both of you.", "Revanche pronta: um tabuleiro novo para os dois.", "Revancha lista: un tablero nuevo para ambos." } },
             { "challenge", new[] { "Challenge a friend", "Desafiar amigo", "Desafiar a un amigo" } },
             { "practice_info", new[] { "You used help in this win. To make it fair, play this same board without helps. Your score from that try becomes the mark to beat.", "Você usou ajuda nesta vitória. Para ser justo, jogue este mesmo tabuleiro sem ajudas. A pontuação dessa tentativa vira a marca a superar.", "Usaste ayuda en esta victoria. Para que sea justo, juega este mismo tablero sin ayudas. La puntuación de ese intento será la marca a superar." } },

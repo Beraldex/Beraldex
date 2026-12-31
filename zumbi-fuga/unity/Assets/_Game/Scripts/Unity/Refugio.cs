@@ -9,7 +9,7 @@ namespace FugaLotada.Game
     /// O refúgio em 3D: começa com quase nada e vira uma pequena cidade cercada conforme o jogador salva pessoas.
     /// Usa a mesma câmera e o mesmo sol do estacionamento, que fica desligado enquanto este aparece.
     /// </summary>
-    sealed class Refugio
+    sealed partial class Refugio
     {
         sealed class Obra
         {
@@ -44,9 +44,11 @@ namespace FugaLotada.Game
         sealed class Morador
         {
             public Pessoa Who;
-            public int Role;               // 0 passeia, 1 horta, 2 fogueira, 3 criança, 4 guarda, 5 médico
+            public int Role;               // 0 passeia, 1 horta, 2 fogueira, 3 criança, 4 guarda, 5 médico, 6 especial
+            public int Resident = -1;
+            public Transform Hat;
             public readonly Queue<Vector3> Way = new Queue<Vector3>();
-            public Vector3 Home;
+            public Vector3 Home, Base;
             public float Until, Phase;
         }
 
@@ -92,10 +94,12 @@ namespace FugaLotada.Game
         }
 
         /// <summary>Monta o acampamento. seen: quantas construções o jogador já tinha visto; as outras surgem animadas.</summary>
-        public void Show(int built, int seen, Rect area, int story = -1)
+        public void Show(int built, int seen, Rect area, Cidade city)
         {
             this.built = built;
-            this.story = story;
+            this.city = city;
+            story = city.Story;
+            gatherUntil = partyUntil = 0;
             seen = Mathf.Min(seen, built);
             Hide();
             Open = true;
@@ -116,7 +120,8 @@ namespace FugaLotada.Game
             {
                 buildings[i] = null;
                 touchedAt[i] = -9;
-                shownAt[i] = i < seen ? -9 : Now + 1.1f + (i - seen) * 1.3f;
+                // Uma obra nova surge com calma; muitas de uma vez aparecem quase juntas.
+                shownAt[i] = i < seen ? -9 : Now + 1.1f + (i - seen) * Mathf.Min(1.3f, 3.2f / Mathf.Max(1, built - seen));
                 if (i < built) buildings[i] = Raise(i);
                 else if (i == built) Site(Plan[i]);
             }
@@ -190,6 +195,7 @@ namespace FugaLotada.Game
             Floor("asphalt_02", new Color(.62f, .62f, .64f), .16f, 0, -11.4f, 140, 3.6f, .025f);
             string street = town ? "concrete_pavers" : "gravelly_sand";
             var stone = town ? new Color(1.25f, 1.2f, 1.12f) : new Color(1.05f, .96f, .82f);
+            if (Pavement() is (string, Color) chosen) { street = chosen.Item1; stone = chosen.Item2; }
             Floor(street, stone, .2f, 0, (z1 - 9.6f) / 2, 2.9f, z1 + 9.6f, .03f);
             for (int i = 1; i < Mathf.Min(built + 1, Plan.Length - 1); i++)
             {
@@ -217,7 +223,7 @@ namespace FugaLotada.Game
             if (built == 0) { Prop("Cenario/pneu", -2.6f, -2, 30); Prop("Cenario/barril", 3, -1, 0); }
 
             // Detalhes que aparecem com o tempo.
-            if (built > 1) { Prop("Cenario/barril", -6.3f, -5.8f, 0); Prop("Cenario/palete", -6, -1.6f, 20); }
+            if (built > 1) { if (DecorOf(Slot.Dog) == 0) Prop("Cenario/barril", -6.3f, -5.8f, 0); Prop("Cenario/palete", -6, -1.6f, 20); }
             if (built > 2) { Prop("Cenario/banco_praca", 3.9f, -5.3f, 0); Prop("Cenario/banco_praca", 6, -3.2f, -90); }
             if (built > 3) Prop("Cenario/tenda", 5.2f, -6, 160, .8f);
             if (built > 8) { if (story != 2) Prop("Cenario/ambulancia", -8.1f, 11.3f, 90, .8f); Prop("Cenario/maca", -2.6f, 14.6f, 20); }
@@ -232,6 +238,7 @@ namespace FugaLotada.Game
             if (story >= 0 && (story < 3 || built <= 8)) Workshop(w);
             if (built > 4) Garden();
             if (built > 7) Lamps(z1);
+            Souvenirs(z1);
         }
 
         /// <summary>A oficina do Nando, perto da entrada: vazia, com a ambulância em conserto e, no fim, pronta para sair.</summary>
@@ -425,8 +432,16 @@ namespace FugaLotada.Game
             int walkers = Mathf.Min(most, 2 + built);
             for (int i = 0; i < walkers; i++) Add(Next(), 0, route[i % route.Count] + new Vector3(Roll(-.5f, .5f), 0, Roll(-.3f, .3f)));
 
+            AddResidents(Stages[stage].half);
+            AddFound();
+            if (city.Family)
+            {
+                Add("Female_Adult_01", 5, new Vector3(-7.4f, 0, 21)); Add("Male_Adult_02", 5, new Vector3(-6.2f, 0, 21.6f));
+                Add("Female_Adult_05", 3, new Vector3(-6.8f, 0, 22.6f), true).Base = new Vector3(-6.6f, 0, 21.8f);
+            }
+
             string[] dead = Modelos.Zombies;
-            for (int i = 0; i < 3; i++) Add(dead[(i + built) % dead.Length], -1, new Vector3(-8 + i * 2.6f, 0, -9.4f - i % 2 * 1.4f));
+            for (int i = 0; i < 3; i++) Add(dead[(i + built) % dead.Length], -1, new Vector3(-8 + i * 2.6f, 0, -9.4f - i % 2 * (DecorOf(Slot.Vehicle) > 0 ? .3f : 1.4f)));
         }
 
         const float TowerFloor = 3.88f;
@@ -438,11 +453,21 @@ namespace FugaLotada.Game
             {
                 case 0:
                 case 5:
-                    p.Speed = 1.5f;
+                case 6:
+                    p.Speed = now < gatherUntil ? 3.4f : 1.5f;
                     if (p.Moving) break;
                     if (m.Way.Count > 0) { p.Target = m.Way.Dequeue(); break; }
                     if (now < m.Until) break;
                     m.Until = now + UnityEngine.Random.Range(3f, 9f);
+                    if (m.Role == 6)
+                    {
+                        // Fica por perto do seu lugar; na fogueira e em casa, sossega.
+                        int spot = city.Spot[m.Resident];
+                        float roam = spot == 0 ? .8f : 0;
+                        p.Target = m.Home + new Vector3(UnityEngine.Random.Range(-roam, roam), 0, UnityEngine.Random.Range(-roam, roam) * .4f);
+                        p.RestYaw = spot == 1 ? Quaternion.LookRotation(Plan[2].At - m.Home).eulerAngles.y : 180;
+                        break;
+                    }
                     if (m.Role == 5) { p.Target = m.Home + new Vector3(UnityEngine.Random.Range(-1.4f, 1.2f), 0, UnityEngine.Random.Range(-.4f, .3f)); break; }
                     // Vai pela avenida, para não atravessar as casas.
                     var to = route[UnityEngine.Random.Range(0, route.Count)] + new Vector3(UnityEngine.Random.Range(-.6f, .6f), 0, UnityEngine.Random.Range(-.35f, .35f));
@@ -465,7 +490,7 @@ namespace FugaLotada.Game
                     // Pega-pega em volta da barraca.
                     float a = now * 1.15f + m.Phase + Mathf.Sin(now * .6f + m.Phase) * .5f;
                     p.Speed = 3.6f;
-                    if (Mathf.Sin(now * .37f + m.Phase) > -.75f) p.Target = Plan[1].At + new Vector3(Mathf.Cos(a) * 2.7f, 0, Mathf.Sin(a) * 2.3f);
+                    if (Mathf.Sin(now * .37f + m.Phase) > -.75f) p.Target = m.Base != Vector3.zero ? m.Base + new Vector3(Mathf.Cos(a) * 1.3f, 0, Mathf.Sin(a)) : Plan[1].At + new Vector3(Mathf.Cos(a) * 2.7f, 0, Mathf.Sin(a) * 2.3f);
                     break;
                 case 4:
                     p.RestYaw = 180 + Mathf.Sin(now * .35f) * 95;
@@ -488,7 +513,7 @@ namespace FugaLotada.Game
             if (!Open || area.width < 10) return;
             var rotation = Quaternion.Euler(52, 0, 0);
             camera.transform.rotation = rotation;
-            float side = half + 1.2f, bottom = South - 4.4f, top = far + 2.5f;
+            float side = Close ? Mathf.Min(half, 8.2f) + .6f : half + 1.2f, bottom = South - (Close ? 5.6f : 4.4f), top = Close ? 4.5f : far + 2.5f;
             var corners = new[] { new Vector3(-side, 0, bottom), new Vector3(side, 0, bottom), new Vector3(-side, 0, top), new Vector3(side, 0, top) };
             float distance = 90;
             var look = new Vector3(0, 0, (top + bottom) / 2);
@@ -515,16 +540,19 @@ namespace FugaLotada.Game
         public Vector3 Head(int person) => people[person].Who.Position + Vector3.up * (people[person].Role == 3 ? 1.6f : 2.5f);
 
         /// <summary>O que está sob o dedo: uma pessoa, uma construção (ou o próximo terreno), ou nada (-1, -1).</summary>
-        public (int person, int building) Pick(Vector2 screen)
+        public (int person, int building, int resident) Pick(Vector2 screen)
         {
             float unit = Vector2.Distance(Screen2(Vector3.zero), Screen2(Vector3.right)), best = unit * 1.1f;
             int who = -1, what = -1;
+            if (max != null && Vector2.Distance(screen, Screen2(max.Position + Vector3.up * .6f)) < best) { max.Cheer(); return (-1, -1, 5); }
             for (int i = 0; i < people.Count; i++)
             {
                 float d = Vector2.Distance(screen, Screen2(people[i].Who.Position + Vector3.up));
                 if (d < best) { best = d; who = i; }
             }
-            if (who >= 0) return (who, -1);
+            // O guarda ocupa quase toda a Torre: tocar nele é tocar na Torre, que abre as expedições.
+            if (who >= 0 && people[who].Role == 4) { touchedAt[5] = Now; return (-1, 5, -1); }
+            if (who >= 0) return (who, -1, people[who].Resident);
             best = 1;
             for (int i = 0; i < Plan.Length && i <= built; i++)
             {
@@ -538,7 +566,7 @@ namespace FugaLotada.Game
                 touchedAt[what] = Now;
                 effects.Dust(Plan[what].At + Vector3.up * .2f, 5, new Color(.85f, .8f, .7f, .4f), 1.4f);
             }
-            return (-1, what);
+            return (-1, what, -1);
         }
 
         // ---------------------------------------------------------------- quadro a quadro
@@ -584,6 +612,7 @@ namespace FugaLotada.Game
 
             foreach (var m in people) { Live(m, now, dt); m.Who.Update(dt); }
             foreach (var m in zombies) { Live(m, now, dt); m.Who.Update(dt); }
+            UpdateLife(now, dt);
             Ambience(now);
             effects.Update(now);
         }
@@ -623,6 +652,7 @@ namespace FugaLotada.Game
             if (!Open) return;
             float dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
             foreach (var m in people) m.Who.LateUpdate(dt);
+            LateLife();
             foreach (var m in zombies) m.Who.LateUpdate(dt);
         }
     }

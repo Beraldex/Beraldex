@@ -20,3 +20,5 @@ Agradecimentos (a licença CC0 não exige, mas os autores apreciam):
 - Som de multidão (crowd-shoutingspeaking-ambience): StarNinjas, no OpenGameArt
 
 Os modelos foram simplificados e as texturas reduzidas para rodar bem no celular. Os ícones são próprios.
+
+Refúgio (dezembro de 2026): os chapéus dos moradores especiais, o cachorro Max, o varal de luzes, a estátua da buzina e os ícones de caixa, novidade, comida e casa são originais, feitos por código para este jogo.

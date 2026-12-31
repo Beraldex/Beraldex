@@ -584,6 +584,9 @@ namespace FugaLotada.Game
             }
         }
 
+        /// <summary>Cabeça de quem está neste lugar da fila, se já dá para ver.</summary>
+        public Vector3? InLine(int index) => queue.TryGetValue(index, out var p) && p.Go.activeSelf ? p.Position + Vector3.up * 2.3f : (Vector3?)null;
+
         static Vector3 QueuePosition(int place) => new Vector3((place - (VisiblePeople - 1) / 2f) * QueueStep, .14f, QueueZ + (place % 2) * .5f);
 
         void RefreshQueue(bool instant)

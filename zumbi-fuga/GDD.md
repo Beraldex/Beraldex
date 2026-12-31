@@ -96,6 +96,17 @@ No teto do veículo aparece só a seta de direção. Um símbolo por cor, para d
 - A derrota diz quantos escaparam, a causa e uma dica tirada da partida real. Um carro só é citado se levava à vitória.
 - Segurar o dedo num carro mostra o caminho, sem gastar jogada nem fazer barulho.
 - Refúgio: o mecânico Nando e a missão da ambulância, que não mexe nas fases.
+- **Refúgio com função (etapa 1):** cada uma das 12 construções tem uma utilidade, sempre opcional. Barricada separa um item a cada 8
+  fases novas; Fogueira, Poço e Enfermaria dividem uma reserva (1 entrega a cada 5 fases novas: 20 moedas, 1 Sinalizador ou o kit da
+  Helena); a Horta produz alimentos para refeições. Seis moradores especiais (Nando, Helena, João, Marcos, Sofia e o cachorro Max),
+  cinco missões fora da campanha com prêmio único e uma festa na Fonte. Nada se perde por ausência, e nada disso vale no ranking.
+  Números em `Core/RefugeConfig.cs`, decisões e medições em [REFUGIO.md](REFUGIO.md).
+- **Motivos para voltar (etapa 2):** expedições de 15 minutos a 6 horas para cinco destinos, uma por vez, sempre seguras e sem pagamento para
+  acelerar; melhorias em três níveis da Horta, da Torre e da Oficina; um treino por morador; pedidos de socorro que se alternam no rádio;
+  três episódios em sequência e o álbum com a história de cada um. Ficar uma semana sem abrir não custa nada.
+- **Jogar com amigos (etapa 3, só em teste local):** oito lugares para decorar a cidade, sem efeito nas regras; visita ao refúgio de um amigo,
+  desligada por padrão; troféus do ranking semanal; um alimento de presente por amigo por dia; desafio direto; e o resgate em dupla, em que
+  cada um joga um tabuleiro quando quiser. Nada disso muda as fases, os pontos ou o ranking.
 - Ranking, amigos e desafios são opcionais e sem vantagem paga. Pontos: 1000 por estrela, 10 por carro do melhor combo (até 30)
   e 5 por ponto de barulho abaixo da meta (até 20). Detalhes em [ONLINE.md](ONLINE.md).
 

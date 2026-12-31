@@ -16,7 +16,7 @@ using Xunit;
 /// O serviço de verdade, por HTTP e com banco em disco, usado por aparelhos independentes:
 /// Ana e Bia (que viram amigas) e Caio (de fora).
 /// </summary>
-public sealed class ServerTests : IDisposable
+public sealed partial class ServerTests : IDisposable
 {
     readonly string folder = Path.Combine(Path.GetTempPath(), "honk-teste-" + Guid.NewGuid().ToString("N"));
     readonly Settings settings;

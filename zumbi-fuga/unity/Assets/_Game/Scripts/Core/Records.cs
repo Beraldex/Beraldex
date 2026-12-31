@@ -88,38 +88,6 @@ namespace FugaLotada.Core
         }
     }
 
-    /// <summary>A missão especial: a ambulância precisa sair antes de a sirene atrair a horda.</summary>
-    public static class SpecialMission
-    {
-        const int Model = 14;
-
-        /// <summary>
-        /// Um tabuleiro próprio, fora da campanha. A ambulância é uma van com alarme; a solução guardada
-        /// passa pelas regras reais antes de a fase ser aceita.
-        /// </summary>
-        public static Level Ambulance()
-        {
-            for (int seed = 5000; seed < 5200; seed += 200)
-            {
-                var level = LevelGenerator.Generate(Model, new Tune(1, 1, seed));
-                var order = level.Solution;
-                for (int p = order.Length / 2; p < order.Length - 2; p++)
-                {
-                    var car = level.Cars[order[p]];
-                    if (car.Capacity != 6 || car.KeyCarId >= 0 || car.ZombieUntil > 0) continue;
-                    car.AlarmAt = p + 3;
-                    level.Ambulance = car.Id;
-                    level.HiddenQueue = false;
-                    var game = new GameState(level);
-                    foreach (int id in order) game.Tap(id);
-                    if (game.Status == GameStatus.Won && game.Stars == 3) return level;
-                    car.AlarmAt = 0;
-                }
-            }
-            throw new InvalidOperationException("Missão da ambulância sem solução");
-        }
-    }
-
     /// <summary>O progresso em um texto só, para guardar e recuperar em outro aparelho.</summary>
     public static class SaveData
     {
@@ -127,13 +95,29 @@ namespace FugaLotada.Core
         {
             "coins", "streak", "rescued", "unlocked", "dailyDay", "dailyRun", "bestCombo", "story",
             "item0", "item1", "item2", "gift0", "gift1", "gift2", "chest", "chests", "missionNext",
-            "mission0", "mission1", "mission2", "missionDone0", "missionDone1", "missionDone2", "refugeSeen"
+            "mission0", "mission1", "mission2", "missionDone0", "missionDone1", "missionDone2", "refugeSeen",
+            // refúgio em funcionamento (desde a versão 2; num progresso antigo, tudo começa do zero)
+            "cityV", "cityPeople", "cityShield", "cityShieldSteps", "cityStock", "cityStockSteps", "cityPick", "cityFood", "cityMeals",
+            "cityWon", "cityTurn", "cityMet", "cityTold", "cityLights", "cityParty",
+            "cityHome0", "cityHome1", "cityHome2", "cityHome3", "cityHome4", "cityHome5",
+            "cityRead0", "cityRead1", "cityRead2", "cityRead3", "cityRead4", "cityRead5", "cityRead6", "cityRead7", "cityRead8",
+            "cityRead9", "cityRead10", "cityRead11",
+            // expedições, melhorias e pedidos de socorro (desde a versão 3)
+            "tripId", "tripVer", "tripTo", "tripGain", "tripItem", "tripFood", "tripCost", "tripWho", "tripStart", "tripEnd", "tripSeen", "tripScore",
+            "tripTo0", "tripTo1", "tripTo2", "tripTo3", "tripTo4", "tripOf0", "tripOf1", "tripOf2", "tripOf3", "tripOf4", "tripOf5",
+            "trip2Day", "trip2Used", "trip3Day", "trip3Used", "trip4Day", "trip4Used", "mealDay", "mealUsed",
+            "cityUp0", "cityUp1", "cityUp2", "cityPost", "cityCopter", "callTurn", "callDone",
+            // decoração e lembranças de prêmios do servidor (desde a versão 4)
+            "decor0", "decor1", "decor2", "decor3", "decor4", "decor5", "decor6", "decor7", "decorSaved",
+            "decorOld0", "decorOld1", "decorOld2", "decorOld3", "decorOld4", "decorOld5", "decorOld6", "decorOld7", "cityTeam", "cityCup"
         };
+        /// <summary>Versão do conteúdo. O começo do texto não muda, porque o servidor e as versões antigas o conferem.</summary>
+        public const int Version = 4;
         const string Head = "honk1";
 
         public static string Export(IStore store)
         {
-            var parts = new List<string> { Head };
+            var parts = new List<string> { Head, "v=" + Version };
             foreach (var key in Numbers)
                 parts.Add(key + "=" + store.Get(key, Default(key)));
             for (int n = 1; n <= LevelGenerator.LevelCount; n++)
@@ -173,6 +157,8 @@ namespace FugaLotada.Core
                     if (!int.TryParse(pair.Value, out int v)) return false;
                     numbers[pair.Key] = v;
                 }
+            // Um progresso de uma versão mais nova pode ter coisas que esta apagaria.
+            if (numbers.TryGetValue("v", out int version) && version > Version) return false;
             foreach (var key in Numbers) store.Set(key, numbers.TryGetValue(key, out int v) ? v : Default(key));
             for (int n = 1; n <= LevelGenerator.LevelCount; n++)
             {

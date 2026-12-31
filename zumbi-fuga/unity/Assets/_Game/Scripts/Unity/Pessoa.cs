@@ -74,7 +74,7 @@ namespace FugaLotada.Game
                     var m = Modelos.Material("Pessoa", Modelos.Texture("M/Pessoas/" + name + "_color"), Color.white);
                     m.SetFloat("_Zumbi", zombie ? 1 : 0);
                     m.SetFloat("_Cutoff", name.EndsWith("opacity") ? .4f : 0);
-                    if (!zombie && !natural && name.EndsWith("body")) { clothes.Add(m); m.SetFloat("_Roupa", .9f); }
+                    if (!zombie && name.EndsWith("body")) { clothes.Add(m); if (!natural) m.SetFloat("_Roupa", .9f); }
                     materials[i] = m;
                 }
                 r.sharedMaterials = materials;
@@ -130,6 +130,15 @@ namespace FugaLotada.Game
         }
 
         bool hasSymbol;
+
+        /// <summary>Roupa própria de um morador especial.</summary>
+        public void Wear(Color color, float tint)
+        {
+            foreach (var m in clothes) { m.color = color; m.SetFloat("_Roupa", tint); }
+        }
+
+        /// <summary>Alto da cabeça, para apoiar um chapéu.</summary>
+        public Vector3 HeadTop => head.position + Vector3.up * .2f;
 
         public void Place(Vector3 p)
         {
