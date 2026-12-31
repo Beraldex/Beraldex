@@ -1,42 +1,93 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using FugaLotada.Core;
 
+/// <summary>Como o jogador simulado pensa.</summary>
+sealed class Profile
+{
+    public string Name;
+    /// <summary>Quantas jogadas olha à frente e quanto erra ao comparar.</summary>
+    public int Depth;
+    public double Noise;
+    /// <summary>Chance de tocar num carro bloqueado sem perceber.</summary>
+    public double Honk;
+    /// <summary>Segue o aviso: com tantas vagas livres ou menos, evita ocupar mais uma, e prefere soltar a chave.</summary>
+    public int Heeds;
+    public bool Keys;
+
+    public static readonly Profile Two = new Profile { Name = "duas jogadas", Depth = 2, Noise = 6 };
+    public static readonly Profile One = new Profile { Name = "uma jogada", Depth = 1, Noise = 6 };
+    public static readonly Profile Casual = new Profile { Name = "casual", Depth = 1, Noise = 20, Honk = .04 };
+    public static readonly Profile[] All = { Two, One, Casual };
+}
+
+sealed class Tally
+{
+    public int Games, Wins, Jam, Horde, Combo;
+    public readonly int[] Stars = new int[4];
+    public double WinRate => (double)Wins / Games;
+
+    public void Add(Tally o)
+    {
+        Games += o.Games; Wins += o.Wins; Jam += o.Jam; Horde += o.Horde; Combo += o.Combo;
+        for (int i = 0; i < 4; i++) Stars[i] += o.Stars[i];
+    }
+}
+
 /// <summary>
-/// Jogador simulado: nunca toca em carro bloqueado, olha duas jogadas à frente e às vezes
-/// escolhe mal. Não usa ajudas. É uma régua para comparar fases, não uma pessoa de verdade.
+/// Jogadores simulados, sem ajudas. São uma régua para comparar fases, não pessoas de verdade.
 /// </summary>
 static class Bot
 {
-    const int Depth = 2;
-    const double Noise = 6;
+    public static double WinRate(Level level, int games, int sample = 0) => Measure(level, Profile.Two, games, sample).WinRate;
 
-    public static double WinRate(Level level, int games, int sample = 0)
+    /// <summary>As partidas dependem só da fase, da amostra e do número da partida, então se repetem iguais.</summary>
+    public static Tally Measure(Level level, Profile profile, int games, int sample = 0)
     {
-        int wins = 0;
+        var tally = new Tally { Games = games };
         for (int i = 0; i < games; i++)
-            if (Play(level, new Random(7919 * i + level.Number + sample * 100003))) wins++;
-        return (double)wins / games;
+        {
+            var game = Play(level, profile, new Random(7919 * i + level.Number + sample * 100003));
+            tally.Combo += game.BestCombo;
+            if (game.Status == GameStatus.Won) { tally.Wins++; tally.Stars[game.Stars]++; }
+            else if (game.Status == GameStatus.LostHorde) tally.Horde++;
+            else tally.Jam++; // vagas cheias, ou nenhum carro pode sair
+        }
+        return tally;
     }
 
-    static bool Play(Level level, Random rng)
+    public static GameState Play(Level level, Profile profile, Random rng)
     {
         var game = new GameState(level);
         while (game.Status == GameStatus.Playing)
         {
+            if (profile.Honk > 0 && rng.NextDouble() < profile.Honk)
+            {
+                var blocked = level.Cars.Where(c => !game.HasLeft(c.Id) && !game.IsLocked(c.Id) && !game.HasZombie(c.Id) && !game.IsGated(c.Id) && !game.IsExitClear(c.Id)).ToList();
+                if (blocked.Count > 0) { game.Tap(blocked[rng.Next(blocked.Count)].Id); continue; }
+            }
             int best = -1;
             double bestScore = double.MinValue;
+            int free = game.OpenSlots - game.Slots.Count;
             foreach (var car in level.Cars)
             {
                 if (!CanMove(game, car.Id)) continue;
                 game.Tap(car.Id);
-                double score = Search(game, Depth - 1) + Noise * (rng.NextDouble() - rng.NextDouble());
+                double advice = 0;
+                if (free <= profile.Heeds)
+                {
+                    if (game.OpenSlots - game.Slots.Count < free) advice -= 40;
+                    if (profile.Keys && level.Cars.Any(c => c.KeyCarId == car.Id && !game.HasLeft(c.Id))) advice += 45;
+                }
+                double score = advice + Search(game, profile.Depth - 1) + profile.Noise * (rng.NextDouble() - rng.NextDouble());
                 game.Undo();
                 if (score > bestScore) { bestScore = score; best = car.Id; }
             }
-            if (best < 0) return false;
+            if (best < 0) break;
             game.Tap(best);
         }
-        return game.Status == GameStatus.Won;
+        return game;
     }
 
     static bool CanMove(GameState game, int id) =>

@@ -301,6 +301,26 @@ namespace FugaLotada.Game
 
         float shakeReach = .13f;
 
+        /// <summary>O caminho do carro até sair do estacionamento ou até quem o bloqueia. Só olha: não buzina nem gasta nada.</summary>
+        public List<Vector3> Path(int id)
+        {
+            var car = game.Level.Cars[id];
+            var from = LotPosition(car) + Forward(car) * (car.Length * C / 2);
+            int blocker = game.Blocker(id);
+            var path = new List<Vector3>();
+            float wide = game.Level.Width * C / 2, deep = game.Level.Height * C;
+            for (int i = 0; i < 24; i++)
+            {
+                var p = from + Forward(car) * (C * .5f * (i + .5f));
+                if (Mathf.Abs(p.x) > wide + C * .6f || p.z > C * .6f || p.z < -deep - C * .6f) break;
+                if (blocker >= 0)
+                    foreach (var c in game.Level.Cars[blocker].Cells())
+                        if (Vector3.Distance(p, new Vector3((c.X - (game.Level.Width - 1) / 2f) * C, 0, -(c.Y + .5f) * C)) < C * .55f) return path;
+                path.Add(p + Vector3.up * 1.2f);
+            }
+            return path;
+        }
+
         /// <summary>Mostra na cena o efeito de um item.</summary>
         public void UseItem(Item item)
         {
@@ -667,6 +687,7 @@ namespace FugaLotada.Game
 
                 var gap = h.Prey.Position - z.Position;
                 z.Speed = 5.2f;
+                z.Slack = .05f;
                 if (gap.magnitude > .8f) { z.Target = h.Prey.Position - gap.normalized * .7f; z.Reaching = gap.magnitude < 2.5f; }
                 else
                 {
@@ -956,6 +977,7 @@ namespace FugaLotada.Game
             {
                 var p = HordePosition(h);
                 h.Zombie.Target = p;
+                h.Zombie.Slack = .55f;
                 // Quem vem de longe apressa o passo quando ouve um barulho.
                 float far = (p - h.Zombie.Position).magnitude;
                 h.Zombie.Speed = target >= 1 ? 5.5f : far > .8f ? Mathf.Clamp(far * 1.8f, 1.5f, 3.4f) : .75f;

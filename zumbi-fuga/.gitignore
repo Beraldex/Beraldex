@@ -13,3 +13,8 @@
 *.jks
 /ferramentas/bin/
 /ferramentas/obj/
+/servidor/bin/
+/servidor/obj/
+*.db
+*.db-shm
+*.db-wal

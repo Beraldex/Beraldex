@@ -60,6 +60,8 @@ namespace FugaLotada.EditorTools
             PlayerSettings.defaultScreenWidth = 506;
             PlayerSettings.defaultScreenHeight = 900;
             PlayerSettings.resizableWindow = true;
+            // Só esta versão, de teste no PC, fala com um servidor local sem criptografia.
+            PlayerSettings.insecureHttpOption = InsecureHttpOption.AlwaysAllowed;
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },
@@ -77,6 +79,7 @@ namespace FugaLotada.EditorTools
         {
             Configure();
             PlayerSettings.WebGL.template = "PROJECT:Honk";
+            PlayerSettings.insecureHttpOption = InsecureHttpOption.NotAllowed;
             // O próprio jogo descompacta: funciona em qualquer hospedagem, sem configurar o servidor.
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true;

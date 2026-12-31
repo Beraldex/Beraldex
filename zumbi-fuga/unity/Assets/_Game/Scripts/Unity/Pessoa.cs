@@ -215,10 +215,13 @@ namespace FugaLotada.Game
             bool first = playing == null;
             playing = name;
             if (first) { animation.Play(name); state.normalizedTime = offset % 1; }
-            else animation.CrossFade(name, .15f);
+            else animation.CrossFade(name, Zombie && fall == Fall.None ? .35f : .15f);
         }
 
-        public bool Moving => (Target - Position).sqrMagnitude > .0025f;
+        /// <summary>Distância do alvo que faz alguém parado voltar a andar. Com folga, quem ronda dá uns passos e descansa; sem ela, treme no lugar.</summary>
+        public float Slack = .05f;
+        bool walking;
+        public bool Moving => (Target - Position).sqrMagnitude > (walking ? .0025f : Slack * Slack);
 
         public void Update(float dt)
         {
@@ -228,17 +231,18 @@ namespace FugaLotada.Game
             else if (!Dead)
             {
                 var d = Target - Position;
-                if (Moving)
+                walking = Moving;
+                if (walking)
                 {
                     Position = Vector3.MoveTowards(Position, Target, Speed * dt);
-                    Yaw = Mathf.LerpAngle(Yaw, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, 1 - Mathf.Exp(-14 * dt));
+                    Yaw = Mathf.LerpAngle(Yaw, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, 1 - Mathf.Exp((Zombie ? -7 : -14) * dt));
                     if (Zombie) Play(Speed > 2.5f ? g + "run_injured" : g + "walk_drunk", Mathf.Clamp(Speed / 1.2f, .8f, 1.9f));
                     else Play(Speed > 2.5f ? g + "run_fast_01" : g + "walk_fast_01", Mathf.Clamp(Speed / 4f, .9f, 1.8f));
                 }
                 else
                 {
-                    Yaw = Mathf.LerpAngle(Yaw, RestYaw, 1 - Mathf.Exp(-8 * dt));
-                    if (Zombie) Play("m_idle_angry_01", Reaching ? 1.7f : .6f);
+                    Yaw = Mathf.LerpAngle(Yaw, RestYaw, 1 - Mathf.Exp((Zombie ? -3 : -8) * dt));
+                    if (Zombie) Play("m_idle_angry_01", Reaching ? 1.1f : .6f);
                     else if (Worried) Play(g + "idle_nervous_01", 1.7f);
                     else Play(g + (offset % 1 < .4f ? "idle_nervous_01" : offset % 1 < .7f ? "idle_look_around_01" : "idle_neutral_01"), 1);
                 }
@@ -272,7 +276,7 @@ namespace FugaLotada.Game
 
             if (!Zombie || fall == Fall.Flying || fall == Fall.Down) return;
             reach = Mathf.MoveTowards(reach, Reaching ? 1 : Moving ? .75f : .45f, dt * 3);
-            float swing = Mathf.Sin(Time.unscaledTime * (Reaching ? 11 : 2.2f) + offset * 9) * (Reaching ? 22 : 7);
+            float swing = Mathf.Sin(Time.unscaledTime * (Reaching ? 4.5f : 2.2f) + offset * 9) * (Reaching ? 16 : 7);
             Raise(leftArm, swing);
             Raise(rightArm, -swing);
         }

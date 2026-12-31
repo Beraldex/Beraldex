@@ -133,7 +133,7 @@ namespace FugaLotada.Core
                 if (replay.Status != GameStatus.Won) continue;
 
                 level.Par = replay.Horde;
-                level.HordeLimit = number <= 3 ? 0 : level.Par + margin;
+                level.HordeLimit = number <= 3 ? 0 : level.Par + margin + Balance.HordeExtra(number);
                 return level;
             }
             throw new InvalidOperationException("Não foi possível gerar a fase " + number);

@@ -5,13 +5,6 @@ using Xunit;
 
 public class ProgressTests
 {
-    sealed class Memory : IStore
-    {
-        readonly Dictionary<string, int> data = new Dictionary<string, int>();
-        public int Get(string key, int fallback) => data.TryGetValue(key, out var v) ? v : fallback;
-        public void Set(string key, int value) => data[key] = value;
-    }
-
     [Fact]
     public void FirstWinPaysAndUnlocksAndReplayPaysOnlyImprovement()
     {

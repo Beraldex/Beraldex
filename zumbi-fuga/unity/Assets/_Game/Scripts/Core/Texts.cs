@@ -1,11 +1,12 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace FugaLotada.Core
 {
     public enum Language { En, PtBr, Es }
 
     /// <summary>Tabela de textos do jogo (ordem: inglês, português, espanhol).</summary>
-    public static class Texts
+    public static partial class Texts
     {
         static readonly Dictionary<string, string[]> Table = new Dictionary<string, string[]>
         {
@@ -177,11 +178,11 @@ namespace FugaLotada.Core
             { "th14", new[] { "Forest", "Floresta", "Bosque" } },
         };
 
-        public static IEnumerable<string> Keys => Table.Keys;
+        public static IEnumerable<string> Keys => Table.Keys.Concat(More.Keys);
 
         public static string Get(Language language, string key, params object[] args)
         {
-            var text = Table[key][(int)language];
+            var text = (Table.TryGetValue(key, out var row) ? row : More[key])[(int)language];
             return args.Length == 0 ? text : string.Format(text, args);
         }
     }

@@ -74,6 +74,8 @@ namespace FugaLotada.Game
 
         static float Now => Time.unscaledTime;
 
+        int story = -1; // -1 sem oficina; 0 e 1 oficina vazia; 2 em conserto; 3 pronta
+
         public Refugio(Camera camera)
         {
             this.camera = camera;
@@ -90,9 +92,10 @@ namespace FugaLotada.Game
         }
 
         /// <summary>Monta o acampamento. seen: quantas construções o jogador já tinha visto; as outras surgem animadas.</summary>
-        public void Show(int built, int seen, Rect area)
+        public void Show(int built, int seen, Rect area, int story = -1)
         {
             this.built = built;
+            this.story = story;
             seen = Mathf.Min(seen, built);
             Hide();
             Open = true;
@@ -209,14 +212,15 @@ namespace FugaLotada.Game
             // O ônibus e o carro que trouxeram as pessoas.
             Rescue(new Car { Id = 0, Color = 3, Capacity = 10, Length = 3 }, new Vector3(5.6f, 0, -11.2f), 90);
             if (built > 1) Rescue(new Car { Id = 1, Color = 1, Capacity = 4, Length = 2 }, new Vector3(-w + 1.6f, 0, -1), 172);
-            if (built > 4) Rescue(new Car { Id = 2, Color = 0, Capacity = 6, Length = 2 }, new Vector3(-w + 1.7f, 0, 3.6f), 8);
+            // Com a oficina montada, o carro vermelho cede o lugar dele à ambulância.
+            if (built > 4 && (story < 0 || stage > 1)) Rescue(new Car { Id = 2, Color = 0, Capacity = 6, Length = 2 }, new Vector3(-w + 1.7f, 0, story < 0 ? 3.6f : 8.3f), 8);
             if (built == 0) { Prop("Cenario/pneu", -2.6f, -2, 30); Prop("Cenario/barril", 3, -1, 0); }
 
             // Detalhes que aparecem com o tempo.
             if (built > 1) { Prop("Cenario/barril", -6.3f, -5.8f, 0); Prop("Cenario/palete", -6, -1.6f, 20); }
             if (built > 2) { Prop("Cenario/banco_praca", 3.9f, -5.3f, 0); Prop("Cenario/banco_praca", 6, -3.2f, -90); }
             if (built > 3) Prop("Cenario/tenda", 5.2f, -6, 160, .8f);
-            if (built > 8) { Prop("Cenario/ambulancia", -8.1f, 11.3f, 90, .8f); Prop("Cenario/maca", -2.6f, 14.6f, 20); }
+            if (built > 8) { if (story != 2) Prop("Cenario/ambulancia", -8.1f, 11.3f, 90, .8f); Prop("Cenario/maca", -2.6f, 14.6f, 20); }
             if (built > 9) { Prop("Cenario/banco_praca", 2.4f, 12.4f, 180); Prop("Cenario/banco_praca", 9, 12.4f, 180); }
             if (stage == 3)
             {
@@ -224,8 +228,28 @@ namespace FugaLotada.Game
                 Prop("Cenario/banco_praca", -2.9f, 24, 180); Prop("Cenario/banco_praca", 2.9f, 29.6f, 0);
                 Prop("Cenario/bordo", -3.4f, 29.6f, 40, .6f); Prop("Cenario/bordo", 3.3f, 24, 90, .5f);
             }
+            // Depois do conserto, a ambulância muda para a clínica quando ela existe.
+            if (story >= 0 && (story < 3 || built <= 8)) Workshop(w);
             if (built > 4) Garden();
             if (built > 7) Lamps(z1);
+        }
+
+        /// <summary>A oficina do Nando, perto da entrada: vazia, com a ambulância em conserto e, no fim, pronta para sair.</summary>
+        void Workshop(float w)
+        {
+            // A horta ocupa o primeiro lugar, e a oficina passa para junto da cerca.
+            bool moved = built > 4;
+            var at = moved ? new Vector3(-w + 1.7f, 0, 3.4f) : new Vector3(5.2f, 0, .9f);
+            float k = moved ? .5f : 1;
+            if (story < 3)
+            {
+                Prop("Cenario/cone", at.x + 1.9f * k, at.z - (moved ? 1.9f : 1.2f), 0);
+                Prop("Cenario/pneu", at.x - 1.7f * k, at.z - (moved ? 2.1f : 1.3f), 40);
+                Prop("Cenario/palete", at.x + 1.5f * k, at.z + (moved ? 2.6f : 1.2f), 15);
+                Prop("Cenario/barril", at.x - 1.8f * k, at.z + (moved ? 2.5f : 1.2f), 0);
+            }
+            if (story >= 2) Prop("Cenario/ambulancia", at.x, at.z, moved ? 0 : 90, moved ? .7f : .8f);
+            if (story == 3 && !moved) Prop("Cenario/maca", at.x - 2.1f, at.z + .9f, 70);
         }
 
         void Rescue(Car car, Vector3 at, float yaw)
@@ -296,9 +320,28 @@ namespace FugaLotada.Game
             {
                 // Pilares do portão com bandeira.
                 m.Stake(new Vector3(side * 1.75f, 0, South), .2f, 2.8f, Malha.Fixed(.40f, .27f, .17f));
-                if (stage > 0) m.Box(new Vector3(side * 1.75f + .5f, 2.6f, South), new Vector3(.9f, .5f, .04f), stage > 1 ? Malha.Fixed(.90f, .42f, .08f) : Malha.Fixed(.75f, .72f, .65f));
+                Leaf(m, side);
             }
+            // A viga e a placa em cima fazem a entrada aparecer de longe.
+            m.Box(new Vector3(0, 2.75f, South), new Vector3(4.3f, .26f, .3f), Malha.Fixed(.44f, .30f, .18f));
+            m.Box(new Vector3(0, 2.8f, South - .17f), new Vector3(1.7f, .62f, .08f), stage > 1 ? Malha.Fixed(.90f, .42f, .08f) : Malha.Fixed(.70f, .52f, .30f));
             Shape("cerca", m);
+        }
+
+        /// <summary>Uma folha do portão, fechada: tábuas em pé, duas travessas e uma escora de ferro na diagonal.</summary>
+        void Leaf(Malha m, int side)
+        {
+            const float wide = 1.5f, high = 2.05f;
+            Color rail = stage > 1 ? Malha.Fixed(.30f, .33f, .36f) : Malha.Fixed(.34f, .22f, .13f), iron = Malha.Fixed(.20f, .22f, .24f);
+            for (int i = 0; i < 5; i++)
+            {
+                float shade = Roll(.88f, 1.12f);
+                m.Box(new Vector3(side * (.17f + i * .305f), high / 2 + .06f, South), new Vector3(.28f, high * Roll(.96f, 1.03f), .1f), Malha.Fixed(.62f * shade, .44f * shade, .27f * shade));
+            }
+            var middle = new Vector3(side * (wide / 2 + .04f), 0, South - .09f);
+            foreach (float y in new[] { .42f, 1.72f }) m.Box(middle + Vector3.up * y, new Vector3(wide, .17f, .1f), rail);
+            m.Box(middle + Vector3.up * 1.07f, new Vector3(Mathf.Sqrt(wide * wide + 1.69f) - .1f, .14f, .09f), rail, Quaternion.Euler(0, 0, side * -41));
+            m.Box(new Vector3(side * .1f, 1.07f, South - .16f), new Vector3(.09f, .4f, .09f), iron);
         }
 
         GameObject Raise(int i)
@@ -430,6 +473,7 @@ namespace FugaLotada.Game
                 case -1:
                     // Ronda do lado de fora, sem conseguir entrar.
                     p.Speed = .7f;
+                    p.Slack = .6f;
                     p.Target = m.Home + new Vector3(Mathf.Sin(now * .13f + m.Phase) * 2.2f, 0, Mathf.Cos(now * .1f + m.Phase) * .5f);
                     p.RestYaw = 0;
                     break;

@@ -46,7 +46,14 @@
   ["gesturestart", "dblclick", "contextmenu"].forEach(function (e) { document.addEventListener(e, function (x) { x.preventDefault(); }, { passive: false }); });
   document.addEventListener("touchmove", function (x) { x.preventDefault(); }, { passive: false });
 
-  function falhou(erro) { console.error(erro); document.getElementById("abrindo").style.display = "flex"; aviso.textContent = fala[2]; }
+  // Uma página antiga, guardada pelo navegador, pede arquivos que já saíram do site. Se a abertura falhar,
+  // busca a página nova uma única vez, sem perder o convite do endereço, antes de mostrar o erro.
+  function buscarNova() {
+    if (/[?&]nova=/.test(location.search)) return false;
+    location.replace(location.pathname + location.search + (location.search ? "&" : "?") + "nova=" + Date.now());
+    return true;
+  }
+  function falhou(erro) { console.error(erro); if (!window.jogo && buscarNova()) return; document.getElementById("abrindo").style.display = "flex"; aviso.textContent = fala[2]; }
   var script = document.createElement("script");
   script.src = "Build/{{{ LOADER_FILENAME }}}";
   script.onerror = falhou;

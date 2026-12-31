@@ -33,6 +33,7 @@ dotnet test tests
 - Tem: 1000 fases sempre vencíveis, 15 cenários 3D realistas com clima, 7 desafios, 3 ajudas, 3 itens contra a horda,
   combos, moedas, prêmio diário, refúgio 3D vivo, missões, baú de suprimentos, sons e músicas gravados, 3 idiomas, versão para navegador,
   anúncio com recompensa (AdMob, com consentimento; simulado sem o plugin) e menu de build para celular.
+- Em teste local: ranking semanal e histórico, amigos e desafios, com servidor próprio. Veja [ONLINE.md](ONLINE.md).
 - Falta: testar no celular, contas nas lojas e no AdMob e capturas de tela.
 - De onde vieram os modelos e sons: [CREDITOS.md](CREDITOS.md).
 - Passo a passo até a loja: [PUBLICACAO.md](PUBLICACAO.md).

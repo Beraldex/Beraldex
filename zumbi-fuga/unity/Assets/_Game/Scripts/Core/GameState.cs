@@ -25,6 +25,10 @@ namespace FugaLotada.Core
         readonly bool[] left;                 // carros que já saíram do estacionamento
         readonly List<Parked> slots = new List<Parked>();
         readonly List<Snapshot> history = new List<Snapshot>();
+        readonly List<int> moves = new List<int>();
+
+        /// <summary>Toques que mudaram a partida (saídas e buzinas), na ordem. Com eles o servidor refaz tudo.</summary>
+        public IReadOnlyList<int> Moves => moves;
 
         public int Boarded { get; private set; }  // posição atual na fila
         public int Horde { get; private set; }
@@ -50,6 +54,8 @@ namespace FugaLotada.Core
         public int MaxComboCoins => 30;
         /// <summary>Ajudas e itens usados nesta partida.</summary>
         public int Helps { get; private set; }
+        /// <summary>Vaga extra, chamado ou item: a partida não pode mais ser refeita só com os toques.</summary>
+        public bool Altered { get; private set; }
         bool zombiesGone;
 
         /// <summary>Moedas que o combo rende a cada carro: nada até 2, depois 1, 2, 3 e 4.</summary>
@@ -147,6 +153,7 @@ namespace FugaLotada.Core
             if (!IsExitClear(carId))
             {
                 Save();
+                moves.Add(carId);
                 Combo = 0;
                 if (thunder) LastMuffled = true;
                 else HonkNoise += AddNoise(1); // a buzina atrai zumbis
@@ -155,6 +162,7 @@ namespace FugaLotada.Core
             if (slots.Count >= OpenSlots) return TapResult.NoSlot;
 
             Save();
+            moves.Add(carId);
             left[carId] = true;
             CarsLeft++;
             slots.Add(new Parked { CarId = carId });
@@ -201,6 +209,7 @@ namespace FugaLotada.Core
         {
             if (!CanUse(item)) return false;
             Helps++;
+            Altered = true;
             ClearEvents();
             if (item == Item.Spray) { zombiesGone = true; return true; }
             if (item == Item.Flare)
@@ -255,6 +264,7 @@ namespace FugaLotada.Core
             Save();
             CallUsed = true;
             Helps++;
+            Altered = true;
             foreach (var parked in slots)
             {
                 var car = Level.Cars[parked.CarId];
@@ -284,6 +294,7 @@ namespace FugaLotada.Core
             ClearEvents();
             s.Left.CopyTo(left, 0);
             CarsLeft = s.CarsLeft;
+            moves.RemoveRange(s.Moves, moves.Count - s.Moves);
             queue.Clear();
             queue.AddRange(s.Queue);
             slots.Clear();
@@ -300,11 +311,29 @@ namespace FugaLotada.Core
             return true;
         }
 
+        /// <summary>Uma cópia para experimentar jogadas; não guarda o que veio antes para desfazer.</summary>
+        public GameState Clone()
+        {
+            var g = new GameState(Level)
+            {
+                Boarded = Boarded, Horde = Horde, Shield = Shield, SlotCount = SlotCount, Combo = Combo, BestCombo = BestCombo,
+                ComboCoins = ComboCoins, HonkNoise = HonkNoise, WaitNoise = WaitNoise, AlarmNoiseMade = AlarmNoiseMade,
+                Helps = Helps, Altered = Altered, CallUsed = CallUsed, CarsLeft = CarsLeft, zombiesGone = zombiesGone
+            };
+            left.CopyTo(g.left, 0);
+            g.queue.Clear();
+            g.queue.AddRange(queue);
+            g.slots.AddRange(slots);
+            g.moves.AddRange(moves);
+            return g;
+        }
+
         public bool AddExtraSlot()
         {
             if (ExtraSlotUsed || Status == GameStatus.Won) return false;
             SlotCount++;
             Helps++;
+            Altered = true;
             return true;
         }
 
@@ -320,6 +349,7 @@ namespace FugaLotada.Core
         {
             Left = (bool[])left.Clone(),
             Queue = queue.ToArray(),
+            Moves = moves.Count,
             CarsLeft = CarsLeft,
             Slots = slots.ToArray(),
             Boarded = Boarded,
@@ -338,7 +368,7 @@ namespace FugaLotada.Core
             public bool[] Left;
             public Parked[] Slots;
             public int[] Queue;
-            public int Boarded, Horde, CarsLeft, Shield, Combo, BestCombo, ComboCoins, HonkNoise, WaitNoise, AlarmNoiseMade;
+            public int Moves, Boarded, Horde, CarsLeft, Shield, Combo, BestCombo, ComboCoins, HonkNoise, WaitNoise, AlarmNoiseMade;
         }
     }
 }

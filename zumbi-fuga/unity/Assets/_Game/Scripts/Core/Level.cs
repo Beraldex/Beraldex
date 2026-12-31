@@ -34,5 +34,7 @@ namespace FugaLotada.Core
         public bool Hard;
         /// <summary>Uma ordem de toques que vence a fase.</summary>
         public int[] Solution;
+        /// <summary>A ambulância da missão especial, ou -1.</summary>
+        public int Ambulance = -1;
     }
 }

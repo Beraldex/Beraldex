@@ -8,6 +8,8 @@ namespace FugaLotada.Core
     {
         int Get(string key, int fallback);
         void Set(string key, int value);
+        string GetText(string key);
+        void SetText(string key, string value);
     }
 
     public struct Reward
@@ -25,6 +27,10 @@ namespace FugaLotada.Core
         /// <summary>O baú de suprimentos abriu nesta vitória; ChestItem é o item que veio, ou -1.</summary>
         public bool Chest;
         public int ChestCoins, ChestItem;
+        /// <summary>Primeira vitória na fase: só ela conta para o refúgio, as missões e o baú.</summary>
+        public bool FirstWin;
+        /// <summary>O maior combo do jogador até hoje foi batido nesta partida.</summary>
+        public bool ComboRecord;
 
         public int Total => Coins + StreakBonus + ComboCoins + MissionCoins + ChestCoins;
     }
@@ -115,6 +121,10 @@ namespace FugaLotada.Core
 
             store.Set("pending", 0);
             store.Set("streak", Streak + 1);
+
+            reward.FirstWin = before == 0;
+            reward.ComboRecord = ScoreCombo(match.BestCombo);
+            ClearLosses();
 
             if (before == 0)
             {

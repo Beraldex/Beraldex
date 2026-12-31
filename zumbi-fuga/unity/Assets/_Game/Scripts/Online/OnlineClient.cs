@@ -1,0 +1,293 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using FugaLotada.Core;
+
+namespace FugaLotada.Online
+{
+    /// <summary>Leva um pedido ao servidor. status 0 = sem conexão. A resposta sempre chega, uma vez só.</summary>
+    public interface ITransport
+    {
+        void Send(string method, string path, string token, string body, Action<int, string> done);
+    }
+
+    /// <summary>O que o servidor respondeu.</summary>
+    public readonly struct Answer
+    {
+        public readonly int Status;
+        public readonly Json Data;
+        public Answer(int status, Json data) { Status = status; Data = data; }
+        public bool Ok => Status >= 200 && Status < 300;
+        public bool Offline => Status == 0 || Status >= 500;
+        /// <summary>Motivo da recusa, como "expired" ou "self".</summary>
+        public string Error => Offline ? "offline" : Data["error"].Text;
+    }
+
+    /// <summary>
+    /// A parte online do jogo: identidade, ranking, amigos, desafios e a fila de resultados a enviar.
+    /// Não conhece o Unity nem mexe nas regras. Sem participar, nada é enviado.
+    /// </summary>
+    public sealed class OnlineClient
+    {
+        readonly ITransport transport;
+        readonly IStore store;
+        readonly Func<DateTime> now;
+
+        public OnlineClient(ITransport transport, IStore store, Func<DateTime> now = null)
+        {
+            this.transport = transport;
+            this.store = store;
+            this.now = now ?? (() => DateTime.UtcNow);
+            LoadOutbox();
+        }
+
+        string Token => store.GetText("o_token");
+        /// <summary>O jogador escolheu participar neste aparelho.</summary>
+        public bool Joined => Token.Length > 0;
+        public Json Me { get; private set; } = Json.Null;
+        /// <summary>Diferença entre o relógio do servidor e o do aparelho.</summary>
+        TimeSpan clock;
+        public DateTime ServerNow => now() + clock;
+
+        void Call(string method, string path, string body, Action<Answer> done)
+        {
+            transport.Send(method, "/v1/" + path, Token, body, (status, text) =>
+            {
+                var a = new Answer(status, Json.Parse(text));
+                if (a.Ok && !a.Data["now"].IsNull) clock = Unix(a.Data["now"].Long) - now();
+                // Credencial que o servidor não reconhece mais (perfil apagado ou recuperado em outro lugar).
+                if (status == 401 && Joined) Forget();
+                done?.Invoke(a);
+            });
+        }
+
+        public static DateTime Unix(long seconds) => new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(seconds);
+
+        // ---------------------------------------------------------------- identidade
+
+        void Enter(Answer a)
+        {
+            if (!a.Ok) return;
+            store.SetText("o_token", a.Data["token"].Text);
+            Me = a.Data["me"];
+        }
+
+        public void Join(Action<Answer> done) => Call("POST", "guest", Json.Write("key", InstallKey()), a => { Enter(a); done?.Invoke(a); });
+        /// <summary>Repetir o cadastro depois de uma resposta perdida devolve o mesmo perfil, em vez de criar outro.</summary>
+        string InstallKey()
+        {
+            string key = store.GetText("o_key");
+            if (key.Length == 0) store.SetText("o_key", key = NewKey());
+            return key;
+        }
+
+        public void Recover(string code, Action<Answer> done) =>
+            Call("POST", "recover", Json.Write("code", Clean(code)), a => { Enter(a); if (a.Ok) { store.Set("o_saveRev", 0); ClearOutbox(); } done?.Invoke(a); });
+
+        public void LoadMe(Action<Answer> done = null) => Call("GET", "me", null, a => { if (a.Ok) Me = a.Data["me"]; done?.Invoke(a); });
+        public void ChangeMe(string field, object value, Action<Answer> done = null) =>
+            Call("POST", "me", Json.Write(field, value), a => { if (a.Ok) Me = a.Data["me"]; done?.Invoke(a); });
+        public void NewRecoveryCode(Action<Answer> done) => Call("POST", "me/recovery", "{}", done);
+
+        /// <summary>Apaga o perfil no servidor; a campanha do aparelho fica como está.</summary>
+        public void DeleteMe(Action<Answer> done) => Call("DELETE", "me", null, a => { if (a.Ok) Forget(); done?.Invoke(a); });
+
+        /// <summary>Deixa de participar neste aparelho.</summary>
+        public void Forget()
+        {
+            foreach (var key in new[] { "o_token", "o_key", "o_rank" }) store.SetText(key, "");
+            store.Set("o_saveRev", 0);
+            store.Set("o_saveOn", 0);
+            Me = Json.Null;
+            ClearOutbox();
+        }
+
+        // ---------------------------------------------------------------- ranking
+
+        /// <summary>A última lista recebida, para mostrar sem conexão com o aviso de que é antiga.</summary>
+        public void Ranking(string scope, string period, int page, Action<Answer, bool> done)
+        {
+            string path = "ranking?scope=" + scope + "&period=" + period + "&page=" + page;
+            Call("GET", path, null, a =>
+            {
+                if (a.Ok) { store.SetText("o_rank", path + "\n" + Raw(a.Data)); done(a, false); return; }
+                var old = store.GetText("o_rank").Split(new[] { '\n' }, 2);
+                if (a.Offline && old.Length == 2 && old[0] == path) done(new Answer(200, Json.Parse(old[1])), true);
+                else done(a, false);
+            });
+        }
+
+        static string Raw(Json json) => json.ToText();
+
+        public void Week(Action<Answer> done) => Call("GET", "week", null, done);
+
+        // ---------------------------------------------------------------- resultados: vão para a fila e só saem dela com resposta
+
+        public sealed class Pending
+        {
+            public string Id, Kind, Path, Body;
+            public int Week = -1;
+        }
+
+        public readonly List<Pending> Outbox = new List<Pending>();
+        /// <summary>Respostas às partidas enviadas: o item, a resposta.</summary>
+        public event Action<Pending, Answer> Judged;
+        bool sending;
+
+        public static string NewKey() => Guid.NewGuid().ToString("N");
+
+        void Queue(Pending item)
+        {
+            Outbox.Add(item);
+            SaveOutbox();
+            Flush();
+        }
+
+        public string SubmitWeekly(int week, int index, GameState game)
+        {
+            var item = new Pending { Id = NewKey(), Kind = "week", Week = week, Path = "week/" + week + "/" + index, Body = Body(game) };
+            Queue(item);
+            return item.Id;
+        }
+
+        public string SubmitChallenge(string code, GameState game)
+        {
+            var item = new Pending { Id = NewKey(), Kind = "challenge", Path = "challenges/" + code + "/result", Body = Body(game) };
+            Queue(item);
+            return item.Id;
+        }
+
+        static string Body(GameState game) => Json.Write("rules", Boards.Rules, "print", Boards.Print(game.Level), "moves", Boards.Encode(game.Moves));
+
+        /// <summary>Envia as partidas da campanha que ainda não foram conferidas, em lotes.</summary>
+        public void SyncCampaign(Progress progress)
+        {
+            if (!Joined || Outbox.Any(o => o.Kind == "campaign")) return;
+            var runs = new List<string>();
+            var sent = new List<int>();
+            for (int n = 1; n <= progress.Unlocked && runs.Count < 20; n++)
+            {
+                int stars = progress.RunStars(n);
+                if (stars == 0 || stars <= store.Get("o_sent" + n, 0)) continue;
+                runs.Add(Json.Write("level", n, "print", progress.Run(n).print, "moves", progress.Run(n).moves));
+                sent.Add(n);
+            }
+            if (runs.Count == 0) return;
+            Queue(new Pending { Id = NewKey(), Kind = "campaign", Path = "campaign", Body = Json.Write("rules", Boards.Rules, "runs", Json.Array(runs)) });
+        }
+
+        /// <summary>Tenta esvaziar a fila, uma partida por vez. Sem conexão, tudo fica guardado para depois.</summary>
+        public void Flush()
+        {
+            if (sending || !Joined || Outbox.Count == 0) return;
+            var item = Outbox[0];
+            sending = true;
+            string body = item.Body.Insert(1, "\"key\":\"" + item.Id + "\",");
+            Call("POST", item.Path, body, a =>
+            {
+                sending = false;
+                if (a.Offline || a.Status == 429 || !Outbox.Contains(item)) return;
+                Outbox.Remove(item);
+                if (a.Ok && item.Kind == "campaign")
+                    foreach (var r in a.Data["results"].Items) store.Set("o_sent" + r["level"].Int, r["stars"].Int > 0 ? r["stars"].Int : 3);
+                SaveOutbox();
+                Judged?.Invoke(item, a);
+                Flush();
+            });
+        }
+
+        void SaveOutbox() => store.SetText("o_box", string.Join("\n", Outbox.Select(o => o.Id + "\t" + o.Kind + "\t" + o.Week + "\t" + o.Path + "\t" + o.Body)));
+
+        void LoadOutbox()
+        {
+            foreach (var line in store.GetText("o_box").Split('\n'))
+            {
+                var p = line.Split(new[] { '\t' }, 5);
+                if (p.Length == 5 && int.TryParse(p[2], out int week)) Outbox.Add(new Pending { Id = p[0], Kind = p[1], Week = week, Path = p[3], Body = p[4] });
+            }
+        }
+
+        void ClearOutbox()
+        {
+            Outbox.Clear();
+            SaveOutbox();
+            for (int n = 1; n <= LevelGenerator.LevelCount; n++) if (store.Get("o_sent" + n, 0) > 0) store.Set("o_sent" + n, 0);
+        }
+
+        // ---------------------------------------------------------------- amigos, convites e desafios
+
+        public void Friends(Action<Answer> done) => Call("GET", "friends", null, done);
+        public void Friend(string handle, string action, Action<Answer> done) => Call("POST", "friends/" + handle + "/" + action, "{}", done);
+        public void Invite(string key, Action<Answer> done) => Call("POST", "invites", Json.Write("key", key), done);
+        public void Revoke(string code, Action<Answer> done) => Call("DELETE", "invites/" + code, null, done);
+        /// <summary>Mostra de quem é o convite. Olhar não aceita nada.</summary>
+        public void Preview(string code, Action<Answer> done) => Call("GET", "invites/" + Clean(code), null, done);
+        public void Accept(string code, Action<Answer> done) => Call("POST", "invites/" + Clean(code) + "/accept", "{}", done);
+        public void Decline(string code, Action<Answer> done) => Call("POST", "invites/" + Clean(code) + "/decline", "{}", done);
+
+        public void Challenge(string key, Board board, GameState game, Action<Answer> done) => Call("POST", "challenges",
+            Json.Write("key", key, "number", board.Number, "seed", board.Seed, "rules", Boards.Rules, "print", Boards.Print(game.Level), "moves", Boards.Encode(game.Moves)), done);
+        public void Challenges(Action<Answer> done) => Call("GET", "challenges", null, done);
+        public void ChallengeOf(string code, Action<Answer> done) => Call("GET", "challenges/" + Clean(code), null, done);
+        public void Rematch(string code, string key, Action<Answer> done) => Call("POST", "challenges/" + Clean(code) + "/rematch", Json.Write("key", key), done);
+
+        /// <summary>Aceita o código digitado com espaços, traços, minúsculas ou o link inteiro. Vazio se não parece um código.</summary>
+        public static string Clean(string text)
+        {
+            text = (text ?? "").Trim();
+            int slash = text.LastIndexOf("/c/", StringComparison.OrdinalIgnoreCase), query = text.IndexOf("?c=", StringComparison.OrdinalIgnoreCase);
+            if (slash >= 0) text = text.Substring(slash + 3);
+            else if (query >= 0) text = text.Substring(query + 3);
+            var clean = new System.Text.StringBuilder();
+            foreach (char raw in text.ToUpperInvariant())
+            {
+                if (raw == '?' || raw == '&' || raw == '#' || raw == '/') break;
+                char c = raw == 'O' ? '0' : raw == 'I' || raw == 'L' ? '1' : raw;
+                if (CodeLetters.IndexOf(c) >= 0) clean.Append(c);
+                else if (c != ' ' && c != '-') return "";
+            }
+            return clean.ToString();
+        }
+
+        public const string CodeLetters = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+        public const int CodeLength = 10;
+
+        // ---------------------------------------------------------------- progresso guardado
+
+        public bool SaveOn { get => store.Get("o_saveOn", 0) == 1; set => store.Set("o_saveOn", value ? 1 : 0); }
+        /// <summary>Quando outro aparelho salvou depois deste: o progresso do servidor e a versão dele.</summary>
+        public (string data, int rev)? Conflict { get; private set; }
+        string lastSaved;
+
+        /// <summary>Envia o progresso se ele mudou. Se o do servidor é de outro aparelho, não troca nada: abre um conflito.</summary>
+        public void SyncSave(Action<Answer> done = null)
+        {
+            if (!Joined || !SaveOn || Conflict.HasValue) return;
+            string data = SaveData.Export(store);
+            if (data == lastSaved) return;
+            Call("PUT", "save", Json.Write("base", store.Get("o_saveRev", 0), "data", data), a =>
+            {
+                if (a.Ok) { store.Set("o_saveRev", a.Data["rev"].Int); lastSaved = data; }
+                else if (a.Status == 409)
+                {
+                    if (a.Data["data"].Text == data) { store.Set("o_saveRev", a.Data["rev"].Int); lastSaved = data; }
+                    else Conflict = (a.Data["data"].Text, a.Data["rev"].Int);
+                }
+                done?.Invoke(a);
+            });
+        }
+
+        /// <summary>O jogador escolheu. O progresso trocado fica guardado em "saveBackup".</summary>
+        public void Resolve(bool useServer)
+        {
+            if (!(Conflict is (string, int) c)) return;
+            var (data, rev) = c;
+            Conflict = null;
+            store.SetText("saveBackup", useServer ? SaveData.Export(store) : data);
+            if (useServer && !SaveData.Import(store, data)) return;
+            store.Set("o_saveRev", rev);
+            lastSaved = useServer ? data : null;
+            SyncSave();
+        }
+    }
+}

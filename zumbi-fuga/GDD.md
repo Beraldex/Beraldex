@@ -90,6 +90,15 @@ queixa forte no celular; falta confirmar isso no gênero Car Jam.
 Retrato, um toque, jogável com uma mão. Topo: fase e horda. Meio: fila e vagas. Baixo: estacionamento e ajudas.
 No teto do veículo aparece só a seta de direção. Um símbolo por cor, para daltônicos, pode ser ligado no menu.
 
+## 6b. Equilíbrio, história e competição (31/12/2026)
+- Fase 10: a horda aguenta 4 pontos de barulho, e a meta de estrelas não muda. Fase 40: depois de duas derrotas seguidas, o jogo
+  oferece uma quarta vaga grátis só na próxima tentativa. Os valores ficam em `Balance.cs`.
+- A derrota diz quantos escaparam, a causa e uma dica tirada da partida real. Um carro só é citado se levava à vitória.
+- Segurar o dedo num carro mostra o caminho, sem gastar jogada nem fazer barulho.
+- Refúgio: o mecânico Nando e a missão da ambulância, que não mexe nas fases.
+- Ranking, amigos e desafios são opcionais e sem vantagem paga. Pontos: 1000 por estrela, 10 por carro do melhor combo (até 30)
+  e 5 por ponto de barulho abaixo da meta (até 20). Detalhes em [ONLINE.md](ONLINE.md).
+
 ## 7. Arte e som
 Realista, em 3D visto de cima (decidido em 30/12/2026, depois do primeiro teste). Sem sangue: no ataque da horda as
 pessoas caem, e a classificação etária precisa ser refeita com isso em mente. Os veículos têm o teto aberto: os bancos

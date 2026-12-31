@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0d10">
+<meta property="og:title" content="Honk of the Dead">
+<meta property="og:description" content="Salve os sobreviventes antes que a horda chegue.">
+<title>Honk of the Dead</title>
+<style>
+  body { margin: 0; min-height: 100vh; background: #0b0d10; color: #fff; font: 18px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; align-items: center; justify-content: center; }
+  main { width: min(420px, calc(100vw - 48px)); padding: 32px 0; text-align: center; }
+  h1 { margin: 0 0 4px; font-size: 32px; } h1 b { color: #ff8c26; }
+  #texto { color: #c7ced9; margin: 12px 0 24px; min-height: 54px; }
+  [hidden] { display: none !important; }
+  a, button { display: block; box-sizing: border-box; width: 100%; margin: 12px 0; padding: 15px; border: 0; border-radius: 12px; font: inherit; font-weight: 600; color: #fff; background: #29313a; text-decoration: none; cursor: pointer; }
+  .principal { background: #c4640f; }
+  #codigo { font: 700 28px ui-monospace, Consolas, monospace; letter-spacing: 3px; padding: 14px; border: 2px dashed #46505c; border-radius: 12px; }
+  small { color: #97a1ad; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Honk <b>of the Dead</b></h1>
+  <p id="texto"></p>
+  <a id="web" class="principal" hidden></a>
+  <a id="play" hidden>Google Play</a>
+  <a id="apple" hidden>App Store</a>
+  <p><small id="dica"></small></p>
+  <div id="codigo"></div>
+  <button id="copiar"></button>
+</main>
+<script>
+  var falas = {
+    pt: { amigo: "{0} convidou você para ser amigo em Honk of the Dead.", desafio: "{0} desafiou você a superar uma marca em Honk of the Dead.", fim: "Este convite não vale mais. Você ainda pode jogar.", erro: "Não encontramos este convite. Confira o código.", web: "Jogar no navegador", dica: "Já tem o jogo, ou vai instalar? Copie o código e use em Amigos, Inserir código.", copiar: "Copiar código", copiado: "Copiado!" },
+    es: { amigo: "{0} te invitó a ser su amigo en Honk of the Dead.", desafio: "{0} te desafió a superar su marca en Honk of the Dead.", fim: "Esta invitación ya no vale. Igual puedes jugar.", erro: "No encontramos esta invitación. Revisa el código.", web: "Jugar en el navegador", dica: "¿Ya tienes el juego o lo vas a instalar? Copia el código y úsalo en Amigos, Ingresar código.", copiar: "Copiar código", copiado: "¡Copiado!" },
+    en: { amigo: "{0} invited you to be friends in Honk of the Dead.", desafio: "{0} challenged you to beat a score in Honk of the Dead.", fim: "This invite is no longer valid. You can still play.", erro: "We could not find this invite. Check the code.", web: "Play in the browser", dica: "Already have the game, or about to install it? Copy the code and use it in Friends, Enter code.", copiar: "Copy code", copiado: "Copied!" }
+  };
+  var lingua = (navigator.language || "en").slice(0, 2), f = falas[lingua] || falas.en, $ = function (id) { return document.getElementById(id); };
+  document.documentElement.lang = falas[lingua] ? lingua : "en";
+  var codigo = (location.pathname.split("/c/")[1] || "").toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 12);
+  $("codigo").textContent = codigo; $("dica").textContent = f.dica; $("copiar").textContent = f.copiar;
+  function botao(id, endereco) { if (endereco) { $(id).href = endereco; $(id).hidden = false; } }
+  $("web").textContent = f.web;
+  botao("web", "{{WEB}}" ? "{{WEB}}?c=" + codigo : ""); botao("play", "{{PLAY}}"); botao("apple", "{{APPLE}}");
+  $("copiar").onclick = function () {
+    function ok() { $("copiar").textContent = f.copiado; }
+    if (navigator.clipboard) navigator.clipboard.writeText(codigo).then(ok, selecionar); else selecionar();
+    function selecionar() { var r = document.createRange(); r.selectNodeContents($("codigo")); getSelection().removeAllRanges(); getSelection().addRange(r); }
+  };
+  fetch("/v1/invites/" + codigo).then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function (c) {
+    $("texto").textContent = c.status === "open" ? (c.kind === "friend" ? f.amigo : f.desafio).replace("{0}", c.from.nick) : f.fim;
+  }).catch(function () { $("texto").textContent = f.erro; });
+</script>
+</body>
+</html>

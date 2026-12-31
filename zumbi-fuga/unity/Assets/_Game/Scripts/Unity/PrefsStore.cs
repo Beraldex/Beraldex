@@ -9,8 +9,13 @@ namespace FugaLotada.Game
         /// <summary>Nome do jogo até dezembro de 2026; o progresso antigo ficou guardado com ele no Windows.</summary>
         const string OldName = "Fuga Lotada";
 
-        public int Get(string key, int fallback) => PlayerPrefs.GetInt(key, fallback);
-        public void Set(string key, int value) => PlayerPrefs.SetInt(key, value);
+        /// <summary>Para testar dois jogadores no mesmo PC: -perfil 2 usa um progresso separado.</summary>
+        static readonly string Prefix = WebTransport.Argument("perfil") is string p ? "perfil" + p + "_" : "";
+
+        public int Get(string key, int fallback) => PlayerPrefs.GetInt(Prefix + key, fallback);
+        public void Set(string key, int value) => PlayerPrefs.SetInt(Prefix + key, value);
+        public string GetText(string key) => PlayerPrefs.GetString(Prefix + key, "");
+        public void SetText(string key, string value) => PlayerPrefs.SetString(Prefix + key, value);
 
         /// <summary>Traz moedas, estrelas e fases de quando o jogo tinha o nome antigo. Roda uma vez só.</summary>
         public static void BringOldProgress()

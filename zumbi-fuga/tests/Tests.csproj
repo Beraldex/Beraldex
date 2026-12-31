@@ -2,10 +2,14 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>
+    <InvariantGlobalization>true</InvariantGlobalization>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../unity/Assets/_Game/Scripts/Core/*.cs" />
+    <!-- As regras (Core) vêm de dentro do servidor: os testes usam exatamente o que ele usa. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../servidor/Servidor.csproj" />
+    <Compile Include="../unity/Assets/_Game/Scripts/Online/*.cs" LinkBase="Online" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />

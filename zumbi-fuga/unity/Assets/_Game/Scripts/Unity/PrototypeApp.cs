@@ -9,11 +9,11 @@ namespace FugaLotada.Game
     /// O jogo: liga as regras (Core) ao estacionamento 3D (Cenario) e desenha o painel, os menus e os
     /// avisos por cima. Basta apertar Play em qualquer cena.
     /// </summary>
-    public sealed class PrototypeApp : MonoBehaviour
+    public sealed partial class PrototypeApp : MonoBehaviour
     {
         const float Width = 1080f;
-        enum Screens { Menu, Levels, Playing, Refuge, Missions }
-        enum Info { None, Coins }
+        enum Screens { Menu, Levels, Playing, Refuge, Missions, Join, Ranking, Week, Friends, Person, Profile, Invite, Duel, Share }
+        enum Info { None, Coins, Rules }
 
         sealed class KeyFlight { public Vector3 From; public int To; public Color Color; public float Start; }
 
@@ -34,7 +34,9 @@ namespace FugaLotada.Game
         Language language;
         Sfx sfx;
         IRewardedAds ads;
-        readonly Progress progress = new Progress(new PrefsStore());
+        readonly PrefsStore store = new PrefsStore();
+        Progress progress;
+        Metrics metrics;
         Core.Reward reward;
         readonly List<KeyFlight> keys = new List<KeyFlight>();
         int page, levelNumber, messageArg, pending = -1, pot, counted, starsShown, reported;
@@ -45,6 +47,11 @@ namespace FugaLotada.Game
         (float at, int combo, int car) celebration = (-1, 0, -1);
         float bannerAt;
         GameStatus lastStatus;
+        LossReport loss;
+        bool lossCounted;
+        int held = -1;      // carro sob o dedo
+        float heldAt;
+        Vector2 heldFrom;
         bool narrow;   // venceu com a horda a um passo
         bool finished; // a animação do fim da fase já terminou
         float finishedAt, height, scale, left, top;
@@ -66,6 +73,8 @@ namespace FugaLotada.Game
             var device = Application.systemLanguage == SystemLanguage.Portuguese ? Language.PtBr
                 : Application.systemLanguage == SystemLanguage.Spanish ? Language.Es
                 : Language.En;
+            progress = new Progress(store);
+            metrics = new Metrics(store);
             language = (Language)Mathf.Clamp(PlayerPrefs.GetInt("language", (int)device), 0, 2);
 #if FUGA_ADMOB && !UNITY_EDITOR
             ads = new AdMobAds();
@@ -77,6 +86,7 @@ namespace FugaLotada.Game
             world = new Cenario { Sound = name => { if (screen == Screens.Playing) sfx.Play(name); } };
             refuge = new Refugio(world.Camera) { Sound = name => sfx.Play(name) };
             OpenMenu();
+            StartOnline();
         }
 
         /// <summary>O menu mostra ao fundo o estacionamento da próxima fase.</summary>
@@ -89,6 +99,7 @@ namespace FugaLotada.Game
             ClearPlay();
             game = new GameState(LevelGenerator.Generate(progress.Unlocked));
             world.Reset(game);
+            SyncOnline();
         }
 
         void ClearPlay()
@@ -96,7 +107,7 @@ namespace FugaLotada.Game
             keys.Clear();
             popups.Clear();
             flights.Clear();
-            pending = -1;
+            pending = held = -1;
             pot = reported = 0;
             celebration = (-1, 0, -1);
         }
@@ -105,6 +116,7 @@ namespace FugaLotada.Game
         {
             ads.Tick();
             Measure();
+            UpdateOnline();
             if (refuge.Open) refuge.Update(); else world.Update();
             bool playing = screen == Screens.Playing;
             sfx.Music(!playing ? "m_menu" : world.Alert > 0 || world.Attacking ? "m_perigo" : "m_jogo");
@@ -124,6 +136,8 @@ namespace FugaLotada.Game
                 sfx.Play("vitoria");
                 narrow = game.NoiseLeft <= 1;
                 counted = starsShown = 0;
+                if (mode != Mode.Campaign) { reward = default; WonOutside(); PlayerPrefs.Save(); return; }
+                progress.KeepRun(game);
                 reward = progress.Win(levelNumber, game.Stars, game.QueueLength, game.ComboCoins, new Match
                 {
                     Helps = game.Helps, BestCombo = game.BestCombo, Honks = game.HonkNoise, RunOver = world.RunOver - reported,
@@ -131,10 +145,15 @@ namespace FugaLotada.Game
                 });
                 reported = world.RunOver;
                 PlayerPrefs.Save();
+                SyncOnline();
             }
             else if (finished)
             {
                 sfx.Play("fim");
+                loss = Advisor.Explain(game);
+                if (mode != Mode.Campaign) return;
+                if (!lossCounted) progress.AddLoss(levelNumber);
+                lossCounted = true;
                 progress.AddRunOver(levelNumber, world.RunOver - reported);
                 reported = world.RunOver;
                 PlayerPrefs.Save();
@@ -158,7 +177,7 @@ namespace FugaLotada.Game
                 var at = Point(world.CarTop(car));
                 world.Celebrate(car, combo);
                 sfx.Play("combo", Mathf.Pow(2, Mathf.Min(combo - 2, 7) * 2 / 12f)); // sobe um tom a cada carro
-                popups.Add(new Popup { Text = T("combo" + Mathf.Min(combo, 6)), Combo = combo, Start = now, At = at });
+                popups.Add(new Popup { Text = T("combo" + (combo >= 15 ? 15 : combo >= 10 ? 10 : combo >= 8 ? 8 : Mathf.Min(combo, 6))), Combo = combo, Start = now, At = at });
                 for (int i = 0; i < game.ComboCoins - pot; i++) flights.Add(new Flight { From = at, Start = now + .25f + i * .09f });
                 pot = game.ComboCoins;
             }
@@ -195,8 +214,18 @@ namespace FugaLotada.Game
 
         void Load(int level)
         {
-            levelNumber = Mathf.Clamp(level, 1, LevelGenerator.LevelCount);
-            game = new GameState(LevelGenerator.Generate(levelNumber));
+            level = Mathf.Clamp(level, 1, LevelGenerator.LevelCount);
+            Begin(LevelGenerator.Generate(level), Mode.Campaign);
+            progress.StartLevel();
+            PlayerPrefs.Save();
+        }
+
+        void Begin(Level level, Mode kind)
+        {
+            mode = kind;
+            lossCounted = false;
+            levelNumber = level.Number;
+            game = new GameState(level);
             lastStatus = game.Status;
             finished = false;
             screen = Screens.Playing;
@@ -205,10 +234,8 @@ namespace FugaLotada.Game
             ClearPlay();
             Measure();
             world.Reset(game);
-            progress.StartLevel();
-            PlayerPrefs.Save();
             tutorials.Clear();
-            foreach (var key in TutorialsFor(levelNumber)) tutorials.Enqueue(key);
+            foreach (var key in kind == Mode.Campaign ? TutorialsFor(levelNumber) : TutorialsOutside(level)) tutorials.Enqueue(key);
             tutorial = tutorials.Count > 0 ? tutorials.Dequeue() : null;
             bannerAt = Time.unscaledTime;
             PlayerPrefs.Save();
@@ -219,10 +246,17 @@ namespace FugaLotada.Game
         {
             var level = game.Level;
             var fixedOne = TutorialFor(number);
-            if (fixedOne != null) yield return fixedOne;
+            if (fixedOne != null) { FirstTime(fixedOne); yield return fixedOne; }
+            if (number >= 5 && FirstTime("tut_hold")) yield return "tut_hold";
             if (number >= 3 && FirstTime("tut_combo")) yield return "tut_combo";
             foreach (Item item in Enum.GetValues(typeof(Item)))
                 if (progress.GiftItem(item, number)) yield return "tut_item" + (int)item;
+            foreach (var key in Novelties(level)) yield return key;
+        }
+
+        /// <summary>O que a fase tem de especial e o jogador ainda não conhece.</summary>
+        static IEnumerable<string> Novelties(Level level)
+        {
             if (level.Mega && FirstTime("tut_mega")) yield return "tut_mega";
             if (level.Mix == Mix.Buses && FirstTime("tut_buses")) yield return "tut_buses";
             if (Array.Exists(level.Cars, c => c.AlarmAt > 0) && FirstTime("tut_alarm")) yield return "tut_alarm";
@@ -271,7 +305,8 @@ namespace FugaLotada.Game
             {
                 if (ads.Overlay) ads.Cancel();
                 else if (info != Info.None) info = Info.None;
-                else if (screen != Screens.Menu) { CloseRefuge(); OpenMenu(); }
+                else if (screen == Screens.Playing) Leave();
+                else if (screen != Screens.Menu && !BackOnline()) { CloseRefuge(); OpenMenu(); }
                 Event.current.Use();
             }
 
@@ -283,9 +318,11 @@ namespace FugaLotada.Game
             else if (screen == Screens.Levels) DrawLevels();
             else if (screen == Screens.Refuge) DrawRefuge();
             else if (screen == Screens.Missions) DrawMissions();
-            else DrawGame();
+            else if (screen == Screens.Playing) DrawGame();
+            else DrawOnline();
             GUI.enabled = true;
             if (info == Info.Coins) DrawCoinsInfo();
+            else if (info == Info.Rules) DrawRules();
         }
 
         void CreateStyles()
@@ -350,7 +387,8 @@ namespace FugaLotada.Game
             Text(new Rect(0, 435, Width, 140), name.Substring(cut + 1), new GUIStyle(title) { fontSize = 140 }, Orange);
 
             DrawCoins(new Rect(40, 40, 270, 84));
-            if (progress.Streak > 1) Text(new Rect(600, 40, 440, 84), T("streak", progress.Streak), small, Soft);
+            DrawTrophy(new Rect(956, 40, 84, 84));
+            if (progress.Streak > 1) Text(new Rect(330, 40, 610, 84), T("streak", progress.Streak), small, Soft);
             if (progress.DailyAvailable(Today)
                 && GUI.Button(new Rect(220, 660, 640, 110), T("daily", progress.DailyPrize(Today)), button))
             {
@@ -471,8 +509,9 @@ namespace FugaLotada.Game
             speech = null;
             looked = -1;
             world.Show(false);
-            refuge.Show(progress.BuiltCount, PlayerPrefs.GetInt("refugeSeen", 0), RefugeArea);
-            PlayerPrefs.SetInt("refugeSeen", progress.BuiltCount);
+            refuge.Show(progress.BuiltCount, store.Get("refugeSeen", 0), RefugeArea, progress.StoryReady ? progress.Story : -1);
+            store.Set("refugeSeen", progress.BuiltCount);
+            StartStory();
             PlayerPrefs.Save();
         }
 
@@ -523,8 +562,10 @@ namespace FugaLotada.Game
 
             float bottom = height - 175;
             Icon(new Rect(-left, bottom - 25, Screen.width / scale, 260), null, new Color(.04f, .05f, .06f, .82f));
-            if (Button(new Rect(90, bottom, 380, 130), T("back"))) { CloseRefuge(); OpenMenu(); return; }
+            if (story == null && Button(new Rect(90, bottom, 380, 130), T("back"))) { CloseRefuge(); OpenMenu(); return; }
+            if (story != null) { DrawStory(bottom); return; }
             if (Button(new Rect(500, bottom, 490, 130), T("play"), action)) { CloseRefuge(); Load(progress.Unlocked); return; }
+            if (progress.Story == 1 && Button(new Rect(190, bottom - 150, 700, 110), T("special"), action)) { StartSpecial(); return; }
 
             var e = Event.current;
             if (e.type != EventType.MouseDown || e.button != 0 || e.mousePosition.y < 262 || e.mousePosition.y > bottom - 25) return;
@@ -620,14 +661,14 @@ namespace FugaLotada.Game
 
             // Faixa escura atrás do painel do alto.
             Icon(new Rect(-left, -top, Screen.width / scale, top + (level.HordeLimit > 0 ? 235 : 150)), null, new Color(.04f, .05f, .06f, .82f));
-            if (Button(new Rect(30, 30, 170, 90), T("menu"))) { OpenMenu(); return; }
-            if (Button(new Rect(210, 30, 90, 90), "")) { Load(levelNumber); return; }
+            if (Button(new Rect(30, 30, 170, 90), T(mode == Mode.Campaign ? "menu" : "back"))) { Leave(); return; }
+            if (Button(new Rect(210, 30, 90, 90), "")) { Retry(); return; }
             Icon(new Rect(223, 43, 64, 64), "i_reiniciar");
-            Text(new Rect(310, 22, 460, 75), T("level", levelNumber), new GUIStyle(title) { fontSize = 74 });
+            Text(new Rect(310, 22, 460, 75), GameName, new GUIStyle(title) { fontSize = 74 });
             string line = T("queue", game.QueueLength - game.Boarded);
             Text(new Rect(level.Hard ? 540 : 310, 92, level.Hard ? 230 : 460, 40), line, tiny, Soft);
             if (level.Hard) Text(new Rect(330, 92, 200, 40), T("hard"), tiny, Danger);
-            DrawCoins(new Rect(790, 33, 260, 84));
+            if (mode == Mode.Campaign) DrawCoins(new Rect(790, 33, 260, 84));
             if (level.HordeLimit > 0) DrawDanger(new Rect(120, 172, Width - 240, 30));
             DrawStatus(level.HordeLimit > 0 ? 250 : 165);
 
@@ -635,24 +676,59 @@ namespace FugaLotada.Game
             {
                 Icon(new Rect(-left, height - 290, Screen.width / scale, 320 + top), null, new Color(.04f, .05f, .06f, .82f));
                 Text(new Rect(30, height - 288, Width - 60, 90), T(message, messageArg), small,
-                    message == "blocked" || message == "waited" || message == "alarm_rang" ? new Color(1, .6f, .35f)
-                    : message == "muffled" || message == "shielded" || message.StartsWith("used") ? new Color(.6f, 1, .65f) : Color.white);
-                DrawButtons(height - 190);
+                    message == "blocked" || message.StartsWith("waited") || message == "alarm_rang" || message == "path_blocked" ? new Color(1, .6f, .35f)
+                    : message.StartsWith("hint_") ? new Color(1, .86f, .35f)
+                    : message == "path_free" || message == "combo_on" || message == "muffled" || message == "shielded" || message.StartsWith("used") ? new Color(.6f, 1, .65f) : Color.white);
+                if (mode == Mode.Campaign) DrawButtons(height - 190);
+                else Text(new Rect(60, height - 180, Width - 120, 130), T("no_helps"), small, Soft);
             }
             if (tutorial != null) DrawTutorial();
-            else if (finished && game.Status == GameStatus.Won) DrawVictory();
+            else if (finished && game.Status == GameStatus.Won) { if (mode == Mode.Campaign) DrawVictory(); else DrawOutsideVictory(); }
             else if (finished) DrawGameOver();
 
             // O que sobrou do toque é para o estacionamento.
             var e = Event.current;
-            if (GUI.enabled && tutorial == null && !finished && e.type == EventType.MouseDown && e.button == 0
-                && e.mousePosition.y > 150 && e.mousePosition.y < height - 290)
+            if (!GUI.enabled || tutorial != null || finished) { held = -1; return; }
+            if (e.type == EventType.MouseDown && e.button == 0 && e.mousePosition.y > 150 && e.mousePosition.y < height - 290)
             {
                 var p = new Vector2((e.mousePosition.x + left) * scale, Screen.height - (e.mousePosition.y + top) * scale);
-                int car = world.Pick(p);
-                if (car >= 0) Tap(level.Cars[car]);
+                held = world.Pick(p);
+                heldAt = Time.unscaledTime;
+                heldFrom = e.mousePosition;
                 e.Use();
             }
+            else if (held >= 0 && e.rawType == EventType.MouseUp)
+            {
+                int car = held;
+                bool looking = Looking;
+                held = -1;
+                // Segurar só mostra o caminho; arrastar para fora desiste do toque.
+                if (looking) message = "tap_hint";
+                else if (Vector2.Distance(e.mousePosition, heldFrom) < 110) Tap(level.Cars[car]);
+                if (e.type == EventType.MouseUp) e.Use();
+            }
+        }
+
+        /// <summary>O dedo está parado sobre um carro há tempo bastante para ser uma consulta, não um toque.</summary>
+        bool Looking => held >= 0 && Time.unscaledTime > heldAt + .38f;
+
+        /// <summary>Pontos do carro até a saída, ou até quem está no caminho.</summary>
+        void DrawPath()
+        {
+            if (!Looking || game.HasLeft(held)) return;
+            bool free = game.IsExitClear(held);
+            message = free ? game.IsLocked(held) ? "locked" : "path_free" : "path_blocked";
+            var color = free ? new Color(.45f, 1, .55f) : new Color(1, .42f, .28f);
+            float run = Time.unscaledTime * 2.5f % 1;
+            Icon(Around(Point(world.CarTop(held)), 150), "anel", Color.white);
+            var path = world.Path(held);
+            for (int i = 0; i < path.Count; i++)
+            {
+                var at = Point(path[i]);
+                Icon(Around(at, 46), "disco", new Color(0, 0, 0, .75f));
+                Icon(Around(at, 34 + 6 * Mathf.Abs(run - i / (float)path.Count)), "disco", color);
+            }
+            if (!free && game.Blocker(held) is int other && other >= 0) Icon(Around(Point(world.CarTop(other)), 130 + 12 * Mathf.Sin(Time.unscaledTime * 8)), "onda", color);
         }
 
         /// <summary>A borda da tela pulsa em vermelho quando faltam um ou dois barulhos para o ataque.</summary>
@@ -689,7 +765,9 @@ namespace FugaLotada.Game
                 Pill(ref x, y, "raio", now ? T("thunder_now") : T("thunder_in", wait), color, now ? new Color(.42f, .32f, .02f, .95f) : new Color(.05f, .06f, .08f, .85f));
             }
             if (game.Shield > 0) Pill(ref x, y, "i_barricada", "x" + game.Shield, Color.white, new Color(.05f, .06f, .08f, .85f));
-            if (pot > 0)
+            // Os combos grandes comemoram aqui em cima, longe das próximas jogadas.
+            if (!finished && game.Combo >= 2) Pill(ref x, y, "raio", "x" + game.Combo, new Color(1, .8f, .3f), new Color(.05f, .06f, .08f, .85f));
+            if (pot > 0 && mode == Mode.Campaign)
             {
                 float right = Width - 200;
                 Pill(ref right, y, "moeda", "+" + pot, new Color(1, .85f, .3f), new Color(.05f, .06f, .08f, .85f));
@@ -699,15 +777,15 @@ namespace FugaLotada.Game
             // Nome do lugar, a cada cenário novo, e o que a fase tem de especial.
             float t = Time.unscaledTime - bannerAt;
             string special = level.Mega ? T("mega") : level.Mix == Mix.Buses ? T("only_buses") : level.Mix == Mix.Small ? T("only_small") : null;
-            bool arrival = (levelNumber - 1) % LevelGenerator.LevelsPerTheme == 0;
+            bool arrival = mode == Mode.Campaign && (levelNumber - 1) % LevelGenerator.LevelsPerTheme == 0;
             if (t > 2.8f || (!arrival && special == null)) return;
             float fade = Mathf.Clamp01(t * 4) * Mathf.Clamp01((2.8f - t) * 2);
             var old = GUI.color;
             GUI.color = new Color(1, 1, 1, fade);
             float mid = height * .42f;
             Icon(new Rect(-left, mid - 110, Screen.width / scale, 220), null, new Color(.03f, .04f, .05f, .85f));
-            Text(new Rect(0, mid - 95, Width, 120), T(arrival ? "th" + LevelGenerator.Theme(levelNumber) : "level", levelNumber), new GUIStyle(title) { fontSize = 88 }, Orange);
-            Text(new Rect(0, mid + 25, Width, 60), special ?? T("level", levelNumber), label);
+            Text(new Rect(0, mid - 95, Width, 120), arrival ? T("th" + LevelGenerator.Theme(levelNumber)) : GameName, new GUIStyle(title) { fontSize = 88 }, Orange);
+            Text(new Rect(0, mid + 25, Width, 60), special ?? GameName, label);
             GUI.color = old;
         }
 
@@ -752,6 +830,7 @@ namespace FugaLotada.Game
                 var p = popups[i];
                 float t = (now - p.Start) / 1.35f;
                 if (t > 1) { popups.RemoveAt(i); continue; }
+                if (p.Combo >= 8) { DrawMilestone(p, t); continue; }
                 int level = Mathf.Min(p.Combo, 6);
                 float pop = t < .12f ? Mathf.Lerp(.4f, 1.18f, t / .12f) : Mathf.Lerp(1.18f, 1, (t - .12f) * 6);
                 var color = Color.Lerp(new Color(1, .95f, .6f), new Color(1, .42f, .08f), (level - 2) / 4f);
@@ -771,6 +850,17 @@ namespace FugaLotada.Game
                 var at = Vector2.Lerp(flights[i].From, to, t * t) + Vector2.right * Mathf.Sin(t * Mathf.PI) * 130;
                 Icon(Around(at, 64), "moeda");
             }
+        }
+
+        /// <summary>Faixa curta sob o painel, para não cobrir o estacionamento.</summary>
+        void DrawMilestone(Popup p, float t)
+        {
+            float show = Mathf.Clamp01(t * 8) * Mathf.Clamp01((1 - t) * 4), y = (game.Level.HordeLimit > 0 ? 250 : 165) + 78;
+            var color = p.Combo >= 15 ? new Color(1, .35f, .9f) : p.Combo >= 10 ? new Color(.45f, .9f, 1) : new Color(1, .6f, .15f);
+            var r = new Rect(170, y, Width - 340, 92);
+            Slab(r, new Color(.05f, .05f, .07f, .9f * show));
+            color.a = show;
+            Text(r, p.Text + "  x" + p.Combo, new GUIStyle(title) { fontSize = 66 }, color);
         }
 
         void DrawDanger(Rect r)
@@ -817,6 +907,7 @@ namespace FugaLotada.Game
             {
                 if (game.HasLeft(car.Id)) continue;
                 var at = Point(world.CarTop(car.Id));
+                if (car.Id == game.Level.Ambulance) Icon(Around(at + Vector2.up * 34, 78), "cruz");
                 if (game.IsLocked(car.Id))
                 {
                     Icon(Around(at, 96), "disco", new Color(.03f, .03f, .04f, .85f));
@@ -845,6 +936,7 @@ namespace FugaLotada.Game
                     Text(new Rect(pill.x + 46, pill.y, 54, 52), (car.ZombieUntil - game.CarsLeft).ToString(), label);
                 }
             }
+            DrawPath();
             if (world.GateMark.HasValue) Tag(world.GateMark.Value, "portao", T("zombie_left", game.Level.GateUntil - game.CarsLeft));
             if (world.ClosedMark.HasValue) Tag(world.ClosedMark.Value, "portao", T("closed_left", game.Level.SlotOpensAt - game.CarsLeft));
             if (pending >= 0) Icon(Around(Point(world.CarTop(pending)), 110 + 14 * Mathf.Sin(time * 8)), "onda", Orange);
@@ -903,11 +995,11 @@ namespace FugaLotada.Game
                 return;
             }
             pending = -1;
-            int noise = game.Horde, blocker = game.Blocker(car.Id);
+            int noise = game.Horde, blocker = game.Blocker(car.Id), combo = game.Combo;
             bool wasThunder = game.Thunder;
             var result = game.Tap(car.Id);
             if (result == TapResult.Ignored) return;
-            if (result == TapResult.Moved || result == TapResult.Blocked) progress.MarkPlayed();
+            if (mode == Mode.Campaign && (result == TapResult.Moved || result == TapResult.Blocked)) progress.MarkPlayed();
 
             bool horde = game.Level.HordeLimit > 0;
             message = game.LastAlarms.Count > 0 ? horde ? "alarm_rang" : "alarm_rang_safe"
@@ -918,9 +1010,13 @@ namespace FugaLotada.Game
                 : result == TapResult.Locked ? "locked"
                 : result == TapResult.Zombie ? "zombie"
                 : result == TapResult.Gate ? "gate"
-                : horde && game.Horde > noise ? "waited"
+                : horde && game.Horde > noise ? combo > 1 ? "waited_combo" : "waited"
+                : result == TapResult.Moved && combo > 1 && game.Combo == 0 ? "combo_lost"
+                : result == TapResult.Moved && Advisor.Hint(game) is string hint ? hint
+                : game.Combo >= 3 ? "combo_on"
                 : "tap_hint";
-            messageArg = (result == TapResult.Gate ? game.Level.GateUntil : car.ZombieUntil) - game.CarsLeft;
+            if (message.StartsWith("waited") && game.Status == GameStatus.Playing && FirstTime("tut_wait")) tutorial = "tut_wait";
+            messageArg = message == "combo_on" ? game.Combo : (result == TapResult.Gate ? game.Level.GateUntil : car.ZombieUntil) - game.CarsLeft;
             if (wasThunder && (result == TapResult.Moved || game.LastMuffled)) world.Lightning();
             if (game.LastShielded) world.Push();
             if (result != TapResult.Moved)
@@ -934,7 +1030,7 @@ namespace FugaLotada.Game
                 foreach (var other in game.Level.Cars)
                     if (other.KeyCarId == car.Id && !game.HasLeft(other.Id))
                         keys.Add(new KeyFlight { From = from, To = other.Id, Color = PairColor(car.Id), Start = Time.unscaledTime });
-                if (message == "tap_hint") message = "unlocked";
+                if (message == "tap_hint" || message == "combo_on") message = "unlocked";
             }
             float arrive = world.Animate(car.Id);
             sfx.Play("motor");
@@ -1048,26 +1144,57 @@ namespace FugaLotada.Game
 
         void DrawGameOver()
         {
-            bool jam = game.Status == GameStatus.LostJam;
+            bool jam = game.Status == GameStatus.LostJam, campaign = mode == Mode.Campaign;
+            bool mercy = campaign && Balance.OffersMercy(levelNumber, progress.Losses(levelNumber));
             Shade(.55f * Appear(0));
-            var box = new Rect(60, height - 860, Width - 120, 800);
+            float helps = campaign ? 190 : 0, size = 690 + helps + (mercy ? 110 : 0) + (campaign && loss.BetterCar >= 0 ? 90 : 0);
+            var box = new Rect(60, height - size - 40, Width - 120, size);
             GUI.Box(box, GUIContent.none, panel);
             Icon(Around(new Vector2(Width / 2, box.y + 5), 170), "disco", new Color(.06f, .07f, .08f));
             Icon(Around(new Vector2(Width / 2, box.y), 130), "caveira", Danger);
-            Text(new Rect(box.x, box.y + 85, box.width, 120), T(jam ? "lost_jam" : "lost_horde"), new GUIStyle(title) { fontSize = 104 }, Danger);
-            Text(new Rect(box.x + 60, box.y + 205, box.width - 120, 210), T(jam ? "over_jam" : "over_horde"), label, Soft);
+            Text(new Rect(box.x, box.y + 78, box.width, 110), T(jam ? "lost_jam" : "lost_horde"), new GUIStyle(title) { fontSize = 96 }, Danger);
+            Text(new Rect(box.x + 40, box.y + 186, box.width - 80, 60), T("escaped", loss.Escaped, loss.Missing), label);
 
-            float y = box.y + 430;
-            if (jam)
+            // O que causou e uma dica tirada desta partida.
+            Text(new Rect(box.x + 50, box.y + 252, box.width - 100, 96), T("why" + (int)loss.Cause), small, Soft);
+            float y = box.y + 356;
+            var tip = new Rect(box.x + 40, y, box.width - 80, campaign && loss.BetterCar >= 0 ? 178 : 96);
+            Slab(tip, new Color(.30f, .20f, .05f, .8f));
+            string text = T("tip" + (int)loss.Cause);
+            if (campaign && loss.BetterCar >= 0)
             {
-                Help(new Rect(box.x + 45, y - 10, 280, 172), "undo", "i_desfazer", Progress.UndoPrice, game.CanUndo, Undo);
-                Help(new Rect(box.x + 340, y - 10, 280, 172), "extra", "i_vaga", Progress.ExtraSlotPrice, !game.ExtraSlotUsed, ExtraSlot);
-                Help(new Rect(box.x + 635, y - 10, 280, 172), "call", "i_chamar", Progress.CallPrice, !game.CallUsed && game.Slots.Count > 0, Call);
+                var car = game.Level.Cars[loss.BetterCar];
+                text += "\n" + T("better", loss.BetterMove, T("v" + car.Capacity), T(car.Mystery ? "color_x" : "color" + car.Color));
             }
-            else Help(new Rect(Width / 2 - 170, y - 10, 340, 172), "undo", "i_desfazer", Progress.UndoPrice, game.CanUndo, Undo);
-            if (!finished) return;
-            if (Button(new Rect(box.x + 45, box.yMax - 180, 300, 140), T("menu"))) { OpenMenu(); return; }
-            if (Button(new Rect(box.x + 365, box.yMax - 180, 550, 140), T("retry"), action)) Load(levelNumber);
+            Text(new Rect(tip.x + 20, tip.y, tip.width - 40, tip.height), text, small, new Color(1, .9f, .65f));
+            y = tip.yMax + 18;
+
+            if (campaign)
+            {
+                if (jam)
+                {
+                    Help(new Rect(box.x + 45, y, 280, 172), "undo", "i_desfazer", Progress.UndoPrice, game.CanUndo, Undo);
+                    Help(new Rect(box.x + 340, y, 280, 172), "extra", "i_vaga", Progress.ExtraSlotPrice, !game.ExtraSlotUsed, ExtraSlot);
+                    Help(new Rect(box.x + 635, y, 280, 172), "call", "i_chamar", Progress.CallPrice, !game.CallUsed && game.Slots.Count > 0, Call);
+                }
+                else Help(new Rect(Width / 2 - 170, y, 340, 172), "undo", "i_desfazer", Progress.UndoPrice, game.CanUndo, Undo);
+                if (!finished) return;
+            }
+            if (mercy)
+            {
+                Text(new Rect(box.x + 40, box.yMax - 290, box.width - 80, 100), T("mercy"), small, new Color(.6f, 1, .65f));
+                if (Button(new Rect(box.x + 45, box.yMax - 180, 330, 140), T("mercy_no"))) { progress.ClearLosses(); Retry(); return; }
+                if (Button(new Rect(box.x + 395, box.yMax - 180, 520, 140), T("mercy_yes"), new GUIStyle(action) { fontSize = 54 }))
+                {
+                    // Vale só para esta tentativa, sem gastar nada; por ser uma ajuda, não conta para o ranking.
+                    progress.ClearLosses();
+                    Retry();
+                    ExtraSlot();
+                }
+                return;
+            }
+            if (Button(new Rect(box.x + 45, box.yMax - 180, 300, 140), T(campaign ? "menu" : "back"))) { Leave(); return; }
+            if (Button(new Rect(box.x + 365, box.yMax - 180, 550, 140), T("retry"), action)) Retry();
         }
 
         void DrawVictory()
@@ -1081,17 +1208,24 @@ namespace FugaLotada.Game
                 foreach (var m in reward.Missions) news.Add(("alvo", T("mission_done", T("m" + (int)m.Kind, m.Goal), m.Coins), good));
             if (reward.Chest) news.Add(("bau", reward.ChestItem >= 0 ? T("chest_open_item", reward.ChestCoins, T("item" + reward.ChestItem)) : T("chest_open", reward.ChestCoins), good));
             bool building = reward.Building >= 0, more = levelNumber < LevelGenerator.LevelCount;
-            if (!reward.Chest && more)
+            if (reward.ComboRecord) news.Insert(0, ("raio", T("combo_record", game.BestCombo), good));
+            if (!reward.FirstWin)
+            {
+                // Repetição: o que rendeu agora e o que só anda com fases novas.
+                news.Add(("moeda", T("replay_note"), Soft));
+                news.Add(("i_barricada", T("replay_new"), Soft));
+            }
+            if (!reward.Chest && more && reward.FirstWin)
             {
                 int left = Progress.ChestEvery - progress.ChestSteps;
                 news.Add(("bau", left == 1 ? T("chest_left1") : T("chest_left", left), Soft));
             }
-            if (!building && progress.BuiltCount < Progress.Buildings.Length)
+            if (!building && reward.FirstWin && progress.BuiltCount < Progress.Buildings.Length)
                 news.Add(("i_barricada", T("build_left", Progress.Buildings[progress.BuiltCount] - progress.Rescued, T("b" + progress.BuiltCount)), Soft));
 
             int stars = game.Stars;
             const float line = 66;
-            float size = 1010 + news.Count * line + (building ? 250 : 0) + (reward.StreakBonus > 0 ? 45 : 0) + (stars < 3 ? 134 : 14);
+            float size = (reward.Total > 0 ? 1010 : 898) + news.Count * line + (building ? 250 : 0) + (reward.StreakBonus > 0 ? 45 : 0) + (stars < 3 ? 134 : 14) + (Online ? 108 : 0);
             var box = new Rect(60, Mathf.Max(14, (height - size) / 2), Width - 120, size);
             GUI.Box(box, GUIContent.none, panel);
             Text(new Rect(box.x, box.y + 25, box.width, 120), T(narrow ? "won_close" : "won"), new GUIStyle(title) { fontSize = 104 }, narrow ? Orange : Color.white);
@@ -1110,7 +1244,7 @@ namespace FugaLotada.Game
             Row(box, ref y, .5f, "pessoa", T("r_people"), game.QueueLength + "/" + game.QueueLength, Color.white);
             Row(box, ref y, .65f, "onibus", T("r_cars"), game.Level.Cars.Length.ToString(), Color.white);
             Row(box, ref y, .8f, "alarme", T("r_noise", game.Level.Par), game.Horde.ToString(), stars == 3 ? new Color(.55f, 1, .6f) : new Color(1, .5f, .3f));
-            Row(box, ref y, .95f, "raio", T("r_combo"), "x" + game.BestCombo, game.BestCombo >= 3 ? new Color(1, .8f, .3f) : Color.white);
+            Row(box, ref y, .95f, "raio", T("r_combo_best", progress.BestCombo), "x" + game.BestCombo, game.BestCombo >= 3 ? new Color(1, .8f, .3f) : Color.white);
 
             // Por que faltou estrela.
             if (stars < 3)
@@ -1127,7 +1261,7 @@ namespace FugaLotada.Game
                 Icon(new Rect(Width / 2 - 125, y, 100, 100), "moeda");
                 Text(new Rect(Width / 2 - 10, y, 300, 104), "+" + counted, new GUIStyle(title) { alignment = TextAnchor.MiddleLeft, fontSize = 104 }, new Color(1, .85f, .35f));
             }
-            y += 112;
+            if (reward.Total > 0) y += 112;
             if (reward.StreakBonus > 0) { Text(new Rect(box.x, y - 6, box.width, 45), T("streak_bonus", reward.StreakBonus), tiny, Soft); y += 45; }
             for (int i = 0; i < news.Count; i++, y += line)
             {
@@ -1144,10 +1278,11 @@ namespace FugaLotada.Game
                 if (Button(new Rect(box.x + 300, y + 120, 480, 105), T("see_refuge"))) { OpenRefuge(); return; }
             }
 
-            if (Button(new Rect(box.x + 45, box.yMax - 165, 330, 130), T("replay"))) { Load(levelNumber); return; }
+            if (Online && Button(new Rect(box.x + 270, box.yMax - 268, 420, 86), T("challenge"))) { ChallengeFromVictory(); return; }
+            if (Button(new Rect(box.x + 45, box.yMax - 165, 330, 130), T("replay"))) { Retry(); return; }
             if (Button(new Rect(box.x + 395, box.yMax - 165, 520, 130), T(more ? "next" : "levels"), action))
             {
-                if (more) Load(levelNumber + 1);
+                if (more) { metrics.Count("next"); Load(levelNumber + 1); }
                 else { OpenMenu(); screen = Screens.Levels; }
             }
         }
@@ -1183,6 +1318,7 @@ namespace FugaLotada.Game
                 : tutorial == "tut_alarm" ? new[] { "alarme" }
                 : tutorial == "tut_gate" || tutorial == "tut_closed" ? new[] { "portao" }
                 : tutorial == "tut_thunder" ? new[] { "raio" }
+                : tutorial == "tut_special" ? new[] { "cruz" }
                 : new[] { "seta" };
             for (int i = 0; i < icons.Length; i++)
             {

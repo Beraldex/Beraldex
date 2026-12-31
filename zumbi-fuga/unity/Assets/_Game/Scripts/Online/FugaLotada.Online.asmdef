@@ -1,0 +1,5 @@
+{
+    "name": "FugaLotada.Online",
+    "references": ["FugaLotada.Core"],
+    "noEngineReferences": true
+}
