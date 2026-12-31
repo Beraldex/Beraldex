@@ -7,6 +7,15 @@ namespace FugaLotada.Core
     {
         static readonly Dictionary<string, string[]> More = new Dictionary<string, string[]>
         {
+            // opinião de quem joga
+            { "feedback", new[] { "Send feedback", "Enviar feedback", "Enviar opinión" } },
+            { "feedback_ask", new[] { "What did you think of the game? If something went wrong, tell us your phone model too.", "O que você achou do jogo? Se algo deu errado, conte também o modelo do celular.", "¿Qué te pareció el juego? Si algo falló, dinos también el modelo del celular." } },
+            { "feedback_info", new[] { "Only this text is sent. Do not include personal data.", "Só este texto é enviado. Não escreva dados pessoais.", "Solo se envía este texto. No escribas datos personales." } },
+            { "feedback_send", new[] { "Send", "Enviar", "Enviar" } },
+            { "feedback_sending", new[] { "Sending...", "Enviando...", "Enviando..." } },
+            { "feedback_failed", new[] { "It was not sent. Your text is saved. Check your connection and try again.", "Não foi enviado. Seu texto está guardado. Confira a internet e tente de novo.", "No se envió. Tu texto está guardado. Revisa la conexión e inténtalo de nuevo." } },
+            { "thanks", new[] { "Thank you!", "Obrigado!", "¡Gracias!" } },
+            { "thanks_info", new[] { "Your message was sent. It helps make the game better.", "Sua mensagem foi enviada. Ela ajuda a melhorar o jogo.", "Tu mensaje fue enviado. Ayuda a mejorar el juego." } },
             // partida
             { "hint_key", new[] { "Few spots left: free the car that carries the key", "Poucas vagas: solte logo o carro que leva a chave", "Quedan pocos lugares: saca ya el auto que lleva la llave" } },
             { "hint_last", new[] { "Last spot! Some cars would leave you stuck. Think ahead", "Última vaga! Alguns carros travariam tudo. Pense uma jogada à frente", "¡Último lugar! Algunos autos te dejarían atascado. Piensa una jugada más" } },

@@ -40,15 +40,21 @@ namespace FugaLotada.Game
             string address = Argument("servidor");
             if (address == null)
             {
-                string path = Application.streamingAssetsPath + "/online.txt";
-                if (!path.Contains("://")) path = new Uri(path).AbsoluteUri;
-                using var r = UnityWebRequest.Get(path);
-                r.timeout = 8;
-                yield return r.SendWebRequest();
-                address = r.result == UnityWebRequest.Result.Success ? r.downloadHandler.text.Trim() : "";
+                yield return ReadFile("online.txt", text => address = text);
             }
             if (address == "." && Uri.TryCreate(Application.absoluteURL, UriKind.Absolute, out var page)) address = page.GetLeftPart(UriPartial.Authority);
             if (Uri.TryCreate(address, UriKind.Absolute, out var uri) && (uri.Scheme == "https" || (uri.Scheme == "http" && uri.IsLoopback))) found(address.TrimEnd('/'));
+        }
+
+        /// <summary>Um arquivo de StreamingAssets; vazio se não existe.</summary>
+        public static IEnumerator ReadFile(string name, Action<string> done)
+        {
+            string path = Application.streamingAssetsPath + "/" + name;
+            if (!path.Contains("://")) path = new Uri(path).AbsoluteUri;
+            using var r = UnityWebRequest.Get(path);
+            r.timeout = 8;
+            yield return r.SendWebRequest();
+            done(r.result == UnityWebRequest.Result.Success ? r.downloadHandler.text.Trim() : "");
         }
 
         public static string Argument(string name)

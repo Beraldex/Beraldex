@@ -34,6 +34,7 @@ dotnet test tests
   combos, moedas, prêmio diário, refúgio 3D vivo, missões, baú de suprimentos, sons e músicas gravados, 3 idiomas, versão para navegador,
   anúncio com recompensa (AdMob, com consentimento; simulado sem o plugin) e menu de build para celular.
 - Em teste local: ranking semanal e histórico, amigos e desafios, com servidor próprio. Veja [ONLINE.md](ONLINE.md).
+- Feedback: o botão do menu manda o texto para um formulário do Google. Endereço e campo ficam em `unity/Assets/StreamingAssets/feedback.txt`; arquivo vazio esconde o botão. No navegador não dá para saber se o formulário aceitou: depois de mudar o formulário, mande um teste.
 - Falta: testar no celular, contas nas lojas e no AdMob e capturas de tela.
 - De onde vieram os modelos e sons: [CREDITOS.md](CREDITOS.md).
 - Passo a passo até a loja: [PUBLICACAO.md](PUBLICACAO.md).

@@ -13,7 +13,7 @@ namespace FugaLotada.Game
     {
         const float Width = 1080f;
         enum Screens { Menu, Levels, Playing, Refuge, Missions, Join, Ranking, Week, Friends, Person, Profile, Invite, Duel, Share }
-        enum Info { None, Coins, Rules }
+        enum Info { None, Coins, Rules, Opinion, Thanks }
 
         sealed class KeyFlight { public Vector3 From; public int To; public Color Color; public float Start; }
 
@@ -87,6 +87,7 @@ namespace FugaLotada.Game
             refuge = new Refugio(world.Camera) { Sound = name => sfx.Play(name) };
             OpenMenu();
             StartOnline();
+            StartOpinion();
         }
 
         /// <summary>O menu mostra ao fundo o estacionamento da próxima fase.</summary>
@@ -304,6 +305,7 @@ namespace FugaLotada.Game
             if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape)
             {
                 if (ads.Overlay) ads.Cancel();
+                else if (info == Info.Opinion) CloseOpinion();
                 else if (info != Info.None) info = Info.None;
                 else if (screen == Screens.Playing) Leave();
                 else if (screen != Screens.Menu && !BackOnline()) { CloseRefuge(); OpenMenu(); }
@@ -323,6 +325,8 @@ namespace FugaLotada.Game
             GUI.enabled = true;
             if (info == Info.Coins) DrawCoinsInfo();
             else if (info == Info.Rules) DrawRules();
+            else if (info == Info.Opinion) DrawOpinion();
+            else if (info == Info.Thanks) DrawThanks();
         }
 
         void CreateStyles()
@@ -422,6 +426,8 @@ namespace FugaLotada.Game
                 world.Reset(game);
             }
 
+            DrawOpinionButton(new Rect(220, y + 690, 640, 90));
+
             string[] names = { "English", "Português", "Español" };
             for (int i = 0; i < names.Length; i++)
             {
@@ -436,7 +442,7 @@ namespace FugaLotada.Game
                 }
             }
 
-            if (ads.PrivacyOptionsRequired && Button(new Rect(290, y + 690, 500, 90), T("privacy")))
+            if (ads.PrivacyOptionsRequired && Button(new Rect(290, y + 795, 500, 80), T("privacy")))
                 ads.ShowPrivacyOptions();
         }
 
