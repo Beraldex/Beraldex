@@ -2,12 +2,12 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Honk of the Dead</title>
+<title>Outbreak Lot</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Honk of the Dead">
+<meta name="apple-mobile-web-app-title" content="Outbreak Lot">
 <meta name="theme-color" content="#0b0d10">
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="icone.png">
@@ -30,7 +30,7 @@
 <div id="tela"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
 <div id="abrindo">
   <img src="icone.png" alt="">
-  <h1>Honk of the Dead</h1>
+  <h1>Outbreak Lot</h1>
   <div id="trilho"><div id="barra"></div></div>
   <p id="aviso"></p>
   <p id="dados"></p>
@@ -40,7 +40,7 @@
   // StreamingAssets/dados.txt guarda o formulário (endereço e campo); vazio desliga tudo.
   // O uso só sai depois do "pode enviar" no menu. Antes dele, só erros e desistências ao abrir, sem o número do jogador.
   window.honkDados = (function () {
-    var VERSAO = "4-" + "23c71021be0872ef75d894c6d01e0fed.wasm.unityweb".slice(0, 6), inicio = performance.now();
+    var VERSAO = "4-" + "32b9122a80ae2868c23caf6b5652afaa.wasm.unityweb".slice(0, 6), inicio = performance.now();
     var destino = null, lido = false, abriu = 0, parte = 0, saindo = false, ev = [], seq = 0, ultimo = "";
     var visto = 0, desde = document.hidden ? 0 : inicio, quadros = 0, tempoQuadros = 0, janela = 0, janelaDesde = 0, lentas = 0, janelas = 0, travou = 0, antes = 0;
     var erros = 0, repetidos = 0, enviando = false, sessao = sorteio(6);
@@ -205,16 +205,16 @@
     return true;
   }
   var script = document.createElement("script");
-  script.src = "Build/2c13aeb90ab49cbefdf4e551fa900c97.loader.js";
+  script.src = "Build/6065d9d9b0c0fa0bf8751e7bd8490205.loader.js";
   script.onerror = falhou;
   script.onload = function () {
     createUnityInstance(document.getElementById("unity-canvas"), {
-      dataUrl: "Build/d94d0ca80cfc655ca4909ab1d3f2829b.data.unityweb",
+      dataUrl: "Build/b8ef0c88638d5382c84b1e917063c0bd.data.unityweb",
       frameworkUrl: "Build/96de4fff6aa06666d2f88d15f754cba7.framework.js.unityweb",
-      codeUrl: "Build/23c71021be0872ef75d894c6d01e0fed.wasm.unityweb",
+      codeUrl: "Build/32b9122a80ae2868c23caf6b5652afaa.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Beraldex",
-      productName: "Honk of the Dead",
+      productName: "Outbreak Lot",
       productVersion: "1.0",
       // Telas muito densas gastam bateria sem ficar mais bonitas.
       devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
