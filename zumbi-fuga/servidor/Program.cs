@@ -42,12 +42,12 @@ namespace FugaLotada.Server
 
     public static class Program
     {
-        const string AppId = "com.beraldex.honkofthedead";
+        const string AppId = "com.beraldex.outbreaklot";
 
         public static void Main(string[] args)
         {
             var settings = Settings.Read(args);
-            Console.WriteLine("Honk of the Dead, servidor de TESTE em " + settings.Url + " (banco " + Path.GetFullPath(settings.Database) + ")");
+            Console.WriteLine("Outbreak Lot, servidor de TESTE em " + settings.Url + " (banco " + Path.GetFullPath(settings.Database) + ")");
             Build(settings).Run();
         }
 

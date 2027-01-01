@@ -8,15 +8,15 @@ using UnityEngine;
 
 namespace FugaLotada.EditorTools
 {
-    /// <summary>Menu "Honk of the Dead": configura o projeto para celular e gera os arquivos das lojas.</summary>
+    /// <summary>Menu "Outbreak Lot": configura o projeto para celular e gera os arquivos das lojas.</summary>
     public static class FugaLotadaBuild
     {
         // O identificador é PERMANENTE depois da primeira publicação.
-        const string AppId = "com.beraldex.honkofthedead";
+        const string AppId = "com.beraldex.outbreaklot";
         const string Company = "Beraldex";
         const string ScenePath = "Assets/_Game/Main.unity";
 
-        [MenuItem("Honk of the Dead/1. Configurar projeto")]
+        [MenuItem("Outbreak Lot/1. Configurar projeto")]
         public static void Configure()
         {
             if (!File.Exists(ScenePath))
@@ -28,7 +28,7 @@ namespace FugaLotada.EditorTools
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
 
             PlayerSettings.companyName = Company;
-            PlayerSettings.productName = "Honk of the Dead";
+            PlayerSettings.productName = "Outbreak Lot";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AppId);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, AppId);
@@ -39,19 +39,19 @@ namespace FugaLotada.EditorTools
             if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
 
             AssetDatabase.SaveAssets();
-            Debug.Log("Honk of the Dead: projeto configurado.");
+            Debug.Log("Outbreak Lot: projeto configurado.");
         }
 
-        [MenuItem("Honk of the Dead/2. Gerar APK de teste (Android)")]
+        [MenuItem("Outbreak Lot/2. Gerar APK de teste (Android)")]
         public static void BuildApk() => Build(BuildTarget.Android, "Builds/FugaLotada.apk", false);
 
-        [MenuItem("Honk of the Dead/3. Gerar AAB para o Google Play")]
+        [MenuItem("Outbreak Lot/3. Gerar AAB para o Google Play")]
         public static void BuildBundle() => Build(BuildTarget.Android, "Builds/FugaLotada.aab", true);
 
-        [MenuItem("Honk of the Dead/4. Gerar projeto Xcode (iPhone)")]
+        [MenuItem("Outbreak Lot/4. Gerar projeto Xcode (iPhone)")]
         public static void BuildIos() => Build(BuildTarget.iOS, "Builds/iOS", false);
 
-        [MenuItem("Honk of the Dead/5. Gerar versão para Windows (teste no PC)")]
+        [MenuItem("Outbreak Lot/5. Gerar versão para Windows (teste no PC)")]
         public static void BuildWindows()
         {
             Configure();
@@ -65,17 +65,17 @@ namespace FugaLotada.EditorTools
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },
-                locationPathName = "Builds/Windows/HonkOfTheDead.exe",
+                locationPathName = "Builds/Windows/OutbreakLot.exe",
                 target = BuildTarget.StandaloneWindows64
             });
-            Debug.Log($"Honk of the Dead: build {report.summary.result} para Windows");
+            Debug.Log($"Outbreak Lot: build {report.summary.result} para Windows");
             // Na linha de comando, a falha precisa aparecer no código de saída.
             if (Application.isBatchMode && report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
                 EditorApplication.Exit(1);
         }
 
         /// <summary>Versão de teste com progressos prontos. Tem outro nome, então nunca toca no progresso do jogo instalado.</summary>
-        [MenuItem("Honk of the Dead/7. Gerar versão de teste do refúgio")]
+        [MenuItem("Outbreak Lot/7. Gerar versão de teste do refúgio")]
         public static void BuildDemo()
         {
             Configure();
@@ -108,7 +108,7 @@ namespace FugaLotada.EditorTools
                 EditorApplication.Exit(1);
         }
 
-        [MenuItem("Honk of the Dead/6. Gerar versão para navegador")]
+        [MenuItem("Outbreak Lot/6. Gerar versão para navegador")]
         public static void BuildWeb()
         {
             Configure();
@@ -137,7 +137,7 @@ namespace FugaLotada.EditorTools
                 locationPathName = "Builds/Web",
                 target = BuildTarget.WebGL
             });
-            Debug.Log($"Honk of the Dead: build {report.summary.result} para navegador");
+            Debug.Log($"Outbreak Lot: build {report.summary.result} para navegador");
             if (Application.isBatchMode && report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
                 EditorApplication.Exit(1);
         }
@@ -160,7 +160,7 @@ namespace FugaLotada.EditorTools
                 locationPathName = path,
                 target = target
             });
-            Debug.Log($"Honk of the Dead: build {report.summary.result} em {path}");
+            Debug.Log($"Outbreak Lot: build {report.summary.result} em {path}");
         }
     }
 }

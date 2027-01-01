@@ -1,7 +1,7 @@
 # Gera TEXTOS.md e confere os limites de caracteres das lojas.
 L = {
  "Inglês (en-US)": dict(
-  name="Honk of the Dead: Zombie Jam", subtitle="Color car puzzle vs. horde",
+  name="Outbreak Lot: Zombie Jam", subtitle="Color car puzzle vs. horde",
   short="Free the right cars, save the survivors and escape before the zombies arrive!",
   promo="The parking lot is jammed and the horde is coming. Pick the right car and get everyone out!",
   keywords="parking,puzzle,color,sort,traffic,survival,escape,bus,brain,logic,offline",
@@ -29,7 +29,7 @@ FEATURES
 
 Can you get everyone out?"""),
  "Português (pt-BR)": dict(
-  name="Honk of the Dead: Zumbis", subtitle="Puzzle de carros coloridos",
+  name="Outbreak Lot: Zumbis", subtitle="Puzzle de carros coloridos",
   short="Libere os carros certos, salve os sobreviventes e fuja antes dos zumbis!",
   promo="O estacionamento travou e a horda está chegando. Escolha o carro certo e tire todos dali!",
   keywords="estacionamento,quebra-cabeça,cores,trânsito,sobrevivência,fuga,ônibus,lógica,offline",
@@ -57,7 +57,7 @@ DESTAQUES
 
 Você consegue tirar todo mundo dali?"""),
  "Espanhol (es-419)": dict(
-  name="Honk of the Dead: Zombis", subtitle="Puzzle de autos de colores",
+  name="Outbreak Lot: Zombis", subtitle="Puzzle de autos de colores",
   short="¡Libera los autos correctos, salva a los supervivientes y escapa de los zombis!",
   promo="El estacionamiento está atascado y la horda se acerca. ¡Elige bien el auto y saca a todos!",
   keywords="estacionamiento,rompecabezas,colores,tráfico,supervivencia,fuga,autobús,lógica,offline",

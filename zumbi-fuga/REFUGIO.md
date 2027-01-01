@@ -39,7 +39,7 @@ O botão "Chamar" virou **"Lotar carros"** ("Fill cars", "Llenar autos"), com í
 - **Não testado:** aparelhos de verdade (iPhone e Android).
 
 ### Versão de teste
-Menu **Honk of the Dead → 7** (ou `BuildDemo`) gera `Builds/Refugio`. O nome do programa é outro, então o progresso dela é separado do jogo instalado.
+Menu **Outbreak Lot → 7** (ou `BuildDemo`) gera `Builds/Refugio`. O nome do programa é outro, então o progresso dela é separado do jogo instalado.
 Os progressos prontos ficam em `Unity/DemoProfiles.cs`, que só é compilado nessa versão (`HONK_DEMO`).
 
 ## Etapa 2: motivos para voltar (em teste)

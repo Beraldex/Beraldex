@@ -42,11 +42,14 @@ const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">${
 <rect width="1024" height="1024" fill="url(#g)"/>
 ${zombie(512, 270, 1.35, -6)}${car(512, 660, 1.2)}${hand(150, 560, -28)}${hand(880, 545, 30)}</svg>`;
 
+// A mesma letra do título dentro do jogo.
+const font = fs.readFileSync('../unity/Assets/_Game/Resources/Fonte/BebasNeue-Regular.ttf').toString('base64');
 const feature = title => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 500">${sky}
 <rect width="1024" height="500" fill="url(#g)"/>
 ${zombie(800, 140, .7, 8)}${zombie(955, 205, .5, 18)}${zombie(645, 200, .5, -14)}${car(800, 290, .65)}
-<g font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="84" fill="#fff" stroke="#1b1533" stroke-width="14" paint-order="stroke">
-${title.map((t, i) => `<text x="55" y="${225 + i * 105}">${t}</text>`).join('')}</g></svg>`;
+<style>@font-face{font-family:Bebas;src:url(data:font/ttf;base64,${font})}</style>
+<g font-family="Bebas" font-size="150" fill="#fff" stroke="#1b1533" stroke-width="14" paint-order="stroke">
+${title.map((t, i) => `<text x="55" y="${240 + i * 135}">${t}</text>`).join('')}</g></svg>`;
 
 (async () => {
   const browser = await chromium.launch();
@@ -54,13 +57,14 @@ ${title.map((t, i) => `<text x="55" y="${225 + i * 105}">${t}</text>`).join('')}
   async function shot(svg, w, h, file) {
     await page.setViewportSize({ width: w, height: h });
     await page.setContent(`<style>body{margin:0}svg{display:block;width:${w}px;height:${h}px}</style>${svg}`);
+    await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: file });
   }
   fs.writeFileSync('icone.svg', icon);
   await shot(icon, 1024, 1024, 'icone-1024.png');
   await shot(icon, 512, 512, 'icone-512.png');
-  await shot(feature(['PACKED', 'ESCAPE']), 1024, 500, 'destaque-en.png');
-  await shot(feature(['FUGA', 'LOTADA']), 1024, 500, 'destaque-pt-BR.png');
-  await shot(feature(['ESCAPE', 'REPLETO']), 1024, 500, 'destaque-es.png');
+  await shot(feature(['OUTBREAK', 'LOT']), 1024, 500, 'destaque-en.png');
+  await shot(feature(['OUTBREAK', 'LOT']), 1024, 500, 'destaque-pt-BR.png');
+  await shot(feature(['OUTBREAK', 'LOT']), 1024, 500, 'destaque-es.png');
   await browser.close();
 })();

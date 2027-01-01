@@ -7,10 +7,10 @@ falante nativo e confirmar que o jogo final tem tudo o que a descrição promete
 
 ## Inglês (en-US)
 
-**Nome (Google Play e Apple)** (28/30)
+**Nome (Google Play e Apple)** (24/30)
 
 ```
-Honk of the Dead: Zombie Jam
+Outbreak Lot: Zombie Jam
 ```
 
 **Descrição curta (Google Play)** (77/80)
@@ -37,7 +37,7 @@ The parking lot is jammed and the horde is coming. Pick the right car and get ev
 parking,puzzle,color,sort,traffic,survival,escape,bus,brain,logic,offline
 ```
 
-**Descrição completa (as duas)** (973/4000)
+**Descrição completa (as duas)** (974/4000)
 
 ```
 The parking lot is jammed. The survivors are waiting. And the horde is getting closer.
@@ -67,10 +67,10 @@ Can you get everyone out?
 
 ## Português (pt-BR)
 
-**Nome (Google Play e Apple)** (24/30)
+**Nome (Google Play e Apple)** (20/30)
 
 ```
-Honk of the Dead: Zumbis
+Outbreak Lot: Zumbis
 ```
 
 **Descrição curta (Google Play)** (72/80)
@@ -97,7 +97,7 @@ O estacionamento travou e a horda está chegando. Escolha o carro certo e tire t
 estacionamento,quebra-cabeça,cores,trânsito,sobrevivência,fuga,ônibus,lógica,offline
 ```
 
-**Descrição completa (as duas)** (1004/4000)
+**Descrição completa (as duas)** (1007/4000)
 
 ```
 O estacionamento está lotado. Os sobreviventes estão esperando. E a horda está cada vez mais perto.
@@ -127,10 +127,10 @@ Você consegue tirar todo mundo dali?
 
 ## Espanhol (es-419)
 
-**Nome (Google Play e Apple)** (24/30)
+**Nome (Google Play e Apple)** (20/30)
 
 ```
-Honk of the Dead: Zombis
+Outbreak Lot: Zombis
 ```
 
 **Descrição curta (Google Play)** (79/80)
@@ -157,7 +157,7 @@ El estacionamiento está atascado y la horda se acerca. ¡Elige bien el auto y s
 estacionamiento,rompecabezas,colores,tráfico,supervivencia,fuga,autobús,lógica,offline
 ```
 
-**Descrição completa (as duas)** (1025/4000)
+**Descrição completa (as duas)** (1033/4000)
 
 ```
 El estacionamiento está repleto. Los supervivientes esperan. Y la horda está cada vez más cerca.

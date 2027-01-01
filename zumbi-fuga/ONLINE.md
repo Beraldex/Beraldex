@@ -4,15 +4,15 @@
 servidor; sem ele (o caso do site atual), os botões não aparecem e o resto funciona igual, sem internet.
 
 ## Testar com dois jogadores no mesmo PC
-1. Gere as versões de Windows e de navegador (menu **Honk of the Dead**, itens 5 e 6).
+1. Gere as versões de Windows e de navegador (menu **Outbreak Lot**, itens 5 e 6).
 2. Ligue o servidor, a partir da pasta `servidor`:
    ```
    dotnet run -c Release -- --url http://localhost:5080 --banco teste.db --jogo ../unity/Builds/Web
    ```
 3. Abra o jogo duas vezes, com progressos separados:
    ```
-   HonkOfTheDead.exe -servidor http://localhost:5080 -perfil 1
-   HonkOfTheDead.exe -servidor http://localhost:5080 -perfil 2
+   OutbreakLot.exe -servidor http://localhost:5080 -perfil 1
+   OutbreakLot.exe -servidor http://localhost:5080 -perfil 2
    ```
    O segundo jogador também pode ser o navegador, em http://localhost:5080/jogo/.
 4. No jogador 1: troféu, **Participar**, ícone de amigos, **Convidar amigo**, **Copiar**.
@@ -61,7 +61,7 @@ Ligue o servidor com `--android` e a impressão SHA-256 do Play Console (assinat
 `/.well-known/assetlinks.json` precisa abrir por HTTPS sem redirecionamento.
 
 **iPhone.** Na conta de desenvolvedor, ligue *Associated Domains* e acrescente `applinks:SEU-DOMINIO`. Ligue o servidor com
-`--apple EQUIPE.com.beraldex.honkofthedead`.
+`--apple EQUIPE.com.beraldex.outbreaklot`.
 
 Se o app não estiver instalado, o link abre a página `convite.html`: jogar no navegador, lojas e copiar o código. Quem
 instala depois digita o código; o convite não atravessa a loja sozinho.

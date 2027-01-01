@@ -6,7 +6,7 @@ Os nomes de menus das lojas e do Unity mudam com o tempo; confira na tela.
 1. Instalar o Unity Hub e o **Unity 6 LTS**, marcando **Android Build Support** (com SDK, NDK e OpenJDK)
    e, se for usar Mac, **iOS Build Support**.
 2. No Hub, adicionar a pasta `unity` como projeto.
-3. Menu **Honk of the Dead → 1. Configurar projeto**.
+3. Menu **Outbreak Lot → 1. Configurar projeto**.
 4. Apertar **Play** e seguir o roteiro de testes abaixo.
 
 ## B. Roteiro de teste
@@ -33,13 +33,13 @@ Os nomes de menus das lojas e do Unity mudam com o tempo; confira na tela.
 ## D. Android
 1. Em **Project Settings → Player → Publishing Settings**, criar a chave de assinatura (keystore).
    Guardar o arquivo e as senhas em lugar seguro, fora do GitHub.
-2. **Honk of the Dead → 2** para instalar o APK no seu celular. **Honk of the Dead → 3** para o arquivo da loja.
+2. **Outbreak Lot → 2** para instalar o APK no seu celular. **Outbreak Lot → 3** para o arquivo da loja.
 3. Play Console (US$ 25): criar o app, subir o AAB no **teste fechado**.
 4. Conta pessoal nova: 12 testadores por 14 dias seguidos. **Comece a juntar os testadores já.**
 
 ## E. iPhone
 1. Apple Developer Program (US$ 99 por ano).
-2. **Honk of the Dead → 4**, abrir no Xcode (num Mac), assinar e enviar. Testar pelo TestFlight.
+2. **Outbreak Lot → 4**, abrir no Xcode (num Mac), assinar e enviar. Testar pelo TestFlight.
 
 ## F. Fichas das lojas
 - Textos e imagens: `loja/`. Capturas de tela: tirar do jogo rodando.

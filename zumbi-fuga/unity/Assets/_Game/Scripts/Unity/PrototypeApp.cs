@@ -397,8 +397,8 @@ namespace FugaLotada.Game
             Shade(.5f);
             string name = T("title");
             int cut = name.IndexOf(' ');
-            Text(new Rect(0, 165, Width, 300), name.Substring(0, cut), new GUIStyle(title) { fontSize = 330 }, new Color(1, .93f, .85f));
-            Text(new Rect(0, 435, Width, 140), name.Substring(cut + 1), new GUIStyle(title) { fontSize = 140 }, Orange);
+            Text(new Rect(0, 150, Width, 290), name.Substring(0, cut), new GUIStyle(title) { fontSize = 290 }, new Color(1, .93f, .85f));
+            Text(new Rect(0, 395, Width, 220), name.Substring(cut + 1), new GUIStyle(title) { fontSize = 220 }, Orange);
 
             DrawCoins(new Rect(40, 40, 270, 84));
             DrawTrophy(new Rect(956, 40, 84, 84));

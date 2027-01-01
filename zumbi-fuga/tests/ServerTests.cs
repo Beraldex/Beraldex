@@ -634,7 +634,7 @@ public sealed partial class ServerTests : IDisposable
         Assert.DoesNotContain("<script>alert", page);
         var ok = Http("GET", "/c/ABCDEFGHJK");
         Assert.Equal(200, ok.Item1);
-        Assert.Contains("Honk", ok.Item2);
+        Assert.Contains("Outbreak", ok.Item2);
         Assert.Equal(404, Http("GET", "/.well-known/assetlinks.json").Item1);
     }
 
@@ -650,6 +650,8 @@ public sealed partial class ServerTests : IDisposable
     [Theory]
     [InlineData("Vem jogar Honk of the Dead comigo! Vamos ver quem salva mais gente.")]
     [InlineData("Salvei 28 pessoas com combo x6 em Honk of the Dead. Consegue me superar?")]
+    [InlineData("Vem jogar Outbreak Lot comigo! Vamos ver quem salva mais gente.")]
+    [InlineData("Salvei 28 pessoas com combo x6 em Outbreak Lot. Consegue me superar?")]
     [InlineData("I saved 28 people. Can you beat me?")]
     [InlineData("Código: de honra /c/ ?c=")]
     [InlineData("")]

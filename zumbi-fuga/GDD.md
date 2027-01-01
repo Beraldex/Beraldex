@@ -1,6 +1,6 @@
-# Honk of the Dead — documento de design
+# Outbreak Lot — documento de design
 
-> Chamava-se "Fuga Lotada" até 30/12/2026. Quebra-cabeça de estacionamento com zumbis, para Android e iPhone, feito em Unity.
+> Chamava-se "Fuga Lotada" até 30/12/2026 e "Honk of the Dead" até 01/01/2027. Quebra-cabeça de estacionamento com zumbis, para Android e iPhone, feito em Unity.
 > Substitui o foco em tower defense (`../zumbi-td`, mantido como referência).
 
 ## 1. Ideia

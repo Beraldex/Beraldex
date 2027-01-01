@@ -1,11 +1,11 @@
-# Honk of the Dead
+# Outbreak Lot
 
 Quebra-cabeça de estacionamento com zumbis. Planejamento em [GDD.md](GDD.md).
 
 ## Como abrir no Unity
 1. Instale o Unity Hub e o **Unity 6 LTS**.
 2. No Hub, **Add → Add project from disk** e escolha a pasta `unity`. A primeira abertura demora alguns minutos.
-3. Use o menu **Honk of the Dead → 1. Configurar projeto**. Para testar no PC, **5. Gerar versão para Windows**;
+3. Use o menu **Outbreak Lot → 1. Configurar projeto**. Para testar no PC, **5. Gerar versão para Windows**;
    para o navegador, **6. Gerar versão para navegador** (precisa do módulo Web do Unity).
 4. Na janela Game, escolha uma proporção de retrato (por exemplo, 1080×1920).
 5. Aperte **Play** em qualquer cena.
