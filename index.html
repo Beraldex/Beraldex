@@ -10,16 +10,19 @@
 <meta name="apple-mobile-web-app-title" content="Outbreak Lot">
 <meta name="theme-color" content="#0b0d10">
 <meta name="robots" content="noindex">
-<link rel="apple-touch-icon" href="icone.png">
-<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png?v=6">
+<link rel="icon" href="icone.png?v=6">
 <style>
   html, body { margin: 0; height: 100%; background: #0b0d10; color: #fff; overflow: hidden; font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none; overscroll-behavior: none; position: fixed; inset: 0; }
   #tela { position: absolute; inset: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0; display: flex; justify-content: center; }
   canvas { display: block; height: 100%; width: 100%; max-width: calc(100vh * .62); background: #0b0d10; outline: none; touch-action: none; }
-  #abrindo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; background: #0b0d10; }
-  #abrindo img { width: 132px; height: 132px; border-radius: 28px; }
-  #abrindo h1 { margin: 0; font-size: 34px; letter-spacing: .5px; }
+  #abrindo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; background: #000; transition: opacity .35s; }
+  #abrindo.pronto { opacity: 0; pointer-events: none; }
+  #marca { position: relative; width: min(100vw, 62vh, 460px); aspect-ratio: 816 / 944; margin: -6vh 0 -24px; }
+  #marca video, #marca img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  #marca img { width: 82%; left: 9%; display: none; }
+  #abrindo h1 { margin: 0; font-size: 26px; letter-spacing: .5px; }
   #trilho { width: min(300px, 70vw); height: 10px; border-radius: 5px; background: #2a2f36; overflow: hidden; }
   #barra { height: 100%; width: 4%; border-radius: 5px; background: #e0791f; transition: width .25s; }
   #dados { margin: 0; font-size: 13px; color: #97a1ad; max-width: 320px; line-height: 1.4; min-height: 37px; }
@@ -29,7 +32,7 @@
 <body>
 <div id="tela"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
 <div id="abrindo">
-  <img src="icone.png" alt="">
+  <div id="marca"><video src="StreamingAssets/abertura.mp4" muted autoplay playsinline disablepictureinpicture preload="auto" aria-label="Beraldex Studios"></video><img alt="Beraldex Studios"></div>
   <h1>Outbreak Lot</h1>
   <div id="trilho"><div id="barra"></div></div>
   <p id="aviso"></p>
@@ -40,7 +43,7 @@
   // StreamingAssets/dados.txt guarda o formulário (endereço e campo); vazio desliga tudo.
   // O uso só sai depois do "pode enviar" no menu. Antes dele, só erros e desistências ao abrir, sem o número do jogador.
   window.honkDados = (function () {
-    var VERSAO = "4-" + "32b9122a80ae2868c23caf6b5652afaa.wasm.unityweb".slice(0, 6), inicio = performance.now();
+    var VERSAO = "4-" + "e420ee58b32e90e889de503f50af724e.wasm.unityweb".slice(0, 6), inicio = performance.now();
     var destino = null, lido = false, abriu = 0, parte = 0, saindo = false, ev = [], seq = 0, ultimo = "";
     var visto = 0, desde = document.hidden ? 0 : inicio, quadros = 0, tempoQuadros = 0, janela = 0, janelaDesde = 0, lentas = 0, janelas = 0, travou = 0, antes = 0;
     var erros = 0, repetidos = 0, enviando = false, sessao = sorteio(6);
@@ -181,6 +184,16 @@
   var fala = falas[(navigator.language || "en").slice(0, 2)] || falas.en;
   var aviso = document.getElementById("aviso"), barra = document.getElementById("barra");
   aviso.textContent = fala[0];
+  // A abertura toca enquanto o jogo carrega e para no logo. Se o aparelho não deixar o vídeo tocar, fica o logo parado.
+  (function () {
+    var video = document.querySelector("#marca video"), logo = document.querySelector("#marca img");
+    function parado() { if (logo.src) return; logo.src = "estudio.png"; logo.style.display = "block"; video.remove(); }
+    video.muted = true;
+    video.onerror = parado;
+    var t = video.play();
+    if (t && t.catch) t.catch(parado);
+    setTimeout(function () { if (!video.currentTime) parado(); }, 2500);
+  })();
   // Impede zoom e rolagem do navegador durante o jogo.
   ["gesturestart", "dblclick", "contextmenu"].forEach(function (e) { document.addEventListener(e, function (x) { x.preventDefault(); }, { passive: false }); });
   document.addEventListener("touchmove", function (x) { x.preventDefault(); }, { passive: false });
@@ -200,18 +213,18 @@
     if (/RuntimeError|abort\(|out of memory|unreachable|out of bounds/i.test(texto)) {
       var tela = document.getElementById("abrindo");
       document.getElementById("trilho").style.display = "none"; document.getElementById("dados").textContent = "";
-      aviso.textContent = fala[4]; tela.style.display = "flex"; tela.onclick = function () { location.reload(); };
+      aviso.textContent = fala[4]; tela.className = ""; tela.onclick = function () { location.reload(); };
     }
     return true;
   }
   var script = document.createElement("script");
-  script.src = "Build/6065d9d9b0c0fa0bf8751e7bd8490205.loader.js";
+  script.src = "Build/9bb427a9e51c6b4bda45f7060d66548c.loader.js";
   script.onerror = falhou;
   script.onload = function () {
     createUnityInstance(document.getElementById("unity-canvas"), {
-      dataUrl: "Build/b8ef0c88638d5382c84b1e917063c0bd.data.unityweb",
-      frameworkUrl: "Build/96de4fff6aa06666d2f88d15f754cba7.framework.js.unityweb",
-      codeUrl: "Build/32b9122a80ae2868c23caf6b5652afaa.wasm.unityweb",
+      dataUrl: "Build/95a2e1dcb1c2914397d89dd1575c80a5.data.unityweb",
+      frameworkUrl: "Build/04ee6ce66b0eac3dc3ca918f8e22ee1c.framework.js.unityweb",
+      codeUrl: "Build/e420ee58b32e90e889de503f50af724e.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Beraldex",
       productName: "Outbreak Lot",
@@ -224,7 +237,7 @@
       honkDados.parte(parte);
       barra.style.width = Math.max(4, parte * 100) + "%";
       if (parte > .88) aviso.textContent = fala[1];
-    }).then(function (jogo) { window.jogo = jogo; honkDados.abriu(); document.getElementById("abrindo").style.display = "none"; }).catch(falhou);
+    }).then(function (jogo) { window.jogo = jogo; honkDados.abriu(); document.getElementById("abrindo").className = "pronto"; }).catch(falhou);
   };
   document.body.appendChild(script);
 </script>
