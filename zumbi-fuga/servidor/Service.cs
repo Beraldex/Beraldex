@@ -207,10 +207,13 @@ CREATE TABLE IF NOT EXISTS done(player INTEGER NOT NULL REFERENCES players ON DE
         // ---------------------------------------------------------------- conferência das partidas
 
         /// <summary>Refaz a partida com as regras do servidor. O total que o jogo mostrou não importa.</summary>
-        static Score Judge(Level level, Run run)
+        static Score Judge(Board board, Run run, string print = null)
         {
             if (run.Rules != Boards.Rules) throw new Refused(409, "version");
-            if (run.Print != Boards.Print(level)) throw new Refused(409, "board");
+            if (print != null && run.Print != print) throw new Refused(409, "board");
+            var level = Build(board);
+            // Uma fase que mudou numa atualização continua valendo como era quando a partida foi jogada.
+            if (run.Print != Boards.Print(level)) level = board.Build(run.Print) ?? throw new Refused(409, "board");
             var game = Boards.Replay(level, run.Moves) ?? throw new Refused(422, "invalid");
             return Boards.ScoreOf(game);
         }
@@ -233,7 +236,7 @@ CREATE TABLE IF NOT EXISTS done(player INTEGER NOT NULL REFERENCES players ON DE
         {
             if (week != Week) throw new Refused(410, "week");
             if (board < 0 || board >= Boards.WeeklyLevels.Length) throw new Refused(404, "board");
-            var score = Judge(Build(Boards.Weekly(week, board)), run);
+            var score = Judge(Boards.Weekly(week, board), run);
             int before = (int)Number("SELECT score FROM weekly WHERE player=$1 AND week=$2 AND board=$3", p.Id, week, board);
             if (score.Total > before)
                 Run("INSERT INTO weekly VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(player,week,board) DO UPDATE SET score=excluded.score, stars=excluded.stars, combo=excluded.combo, quiet=excluded.quiet, moves=excluded.moves, at=excluded.at",
@@ -252,7 +255,7 @@ CREATE TABLE IF NOT EXISTS done(player INTEGER NOT NULL REFERENCES players ON DE
         {
             if (level < 1 || level > LevelGenerator.LevelCount) return 0;
             Score score;
-            try { score = Judge(Build(new Board(level)), run); }
+            try { score = Judge(new Board(level), run); }
             catch (Refused) { return 0; }
             Run("INSERT INTO campaign VALUES($1,$2,$3,$4,$5) ON CONFLICT(player,level) DO UPDATE SET stars=excluded.stars, moves=excluded.moves, at=excluded.at WHERE excluded.stars>campaign.stars", p.Id, level, score.Stars, run.Moves, Time);
             return score.Stars;
@@ -448,12 +451,12 @@ CREATE TABLE IF NOT EXISTS done(player INTEGER NOT NULL REFERENCES players ON DE
             Run("UPDATE results SET score=$3, stars=$4, combo=$5, quiet=$6, moves=$7, at=$8 WHERE code=$1 AND player=$2 AND score<$3", code, p.Id, s.Total, s.Stars, s.Combo, s.Quiet, moves, Time);
         }
 
-        string Open(Player p, long target, string parent, Board board)
+        string Open(Player p, long target, string parent, Board board, string print = null)
         {
             if (Number("SELECT count(*) FROM challenges WHERE player=$1 AND revoked=0 AND expires>$2", p.Id, Time) >= MaxOpenInvites) throw new Refused(429, "limit");
             string code = NewCode();
             Run("INSERT INTO challenges(code,player,target,parent,number,seed,rules,print,created,expires) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
-                code, p.Id, target > 0 ? target : (object)null, parent, board.Number, board.Seed, Boards.Rules, PrintOf(board), Time, Time + ChallengeDays * 86400L);
+                code, p.Id, target > 0 ? target : (object)null, parent, board.Number, board.Seed, Boards.Rules, print ?? PrintOf(board), Time, Time + ChallengeDays * 86400L);
             return code;
         }
 
@@ -468,8 +471,8 @@ CREATE TABLE IF NOT EXISTS done(player INTEGER NOT NULL REFERENCES players ON DE
             var board = new Board(run.Number, run.Seed);
             if (!board.Campaign && !Enumerable.Range(0, Boards.WeeklyLevels.Length).Any(i => Boards.Weekly(Week, i).Equals(board)) && Number("SELECT count(*) FROM challenges WHERE number=$1 AND seed=$2", board.Number, board.Seed) == 0)
                 throw new Refused(400, "board");
-            var score = Judge(Build(board), run);
-            string code = Open(me, friend?.Id ?? 0, null, board);
+            var score = Judge(board, run);
+            string code = Open(me, friend?.Id ?? 0, null, board, run.Print);
             SaveResult(code, me, score, run.Moves);
             return Fill(me, Find(me, code));
         }
@@ -482,7 +485,7 @@ CREATE TABLE IF NOT EXISTS done(player INTEGER NOT NULL REFERENCES players ON DE
             if (d.Expires <= Time) throw new Refused(410, "expired");
             if (me.Id == d.Player && d.Parent == "") throw new Refused(409, "self");
             if (d.Rules != Boards.Rules) throw new Refused(409, "version");
-            SaveResult(code, me, Judge(Build(new Board(d.Number, d.Seed)), run), run.Moves);
+            SaveResult(code, me, Judge(new Board(d.Number, d.Seed), run, d.Print), run.Moves);
             return Fill(me, d);
         }
 

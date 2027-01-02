@@ -40,5 +40,9 @@ namespace FugaLotada.Core
         public int Marked = -1;
         /// <summary>Lugar na fila de quem a missão procura, ou -1. A pessoa continua com a mesma cor e a mesma vez.</summary>
         public int Guest = -1;
+        /// <summary>Lugares na fila de um grupo procurado (uma família, por exemplo), ou null. Só muda o desenho.</summary>
+        public int[] Group;
+        /// <summary>Carros com um sinal por cima, ou null. Só muda o desenho.</summary>
+        public int[] Flagged;
     }
 }

@@ -60,9 +60,7 @@ ${title.map((t, i) => `<text x="55" y="${240 + i * 135}">${t}</text>`).join('')}
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: file });
   }
-  fs.writeFileSync('icone.svg', icon);
-  await shot(icon, 1024, 1024, 'icone-1024.png');
-  await shot(icon, 512, 512, 'icone-512.png');
+  // O icone agora e a arte do estudio (icone-1024.png e icone-512.png); este gerador nao mexe nele.
   await shot(feature(['OUTBREAK', 'LOT']), 1024, 500, 'destaque-en.png');
   await shot(feature(['OUTBREAK', 'LOT']), 1024, 500, 'destaque-pt-BR.png');
   await shot(feature(['OUTBREAK', 'LOT']), 1024, 500, 'destaque-es.png');

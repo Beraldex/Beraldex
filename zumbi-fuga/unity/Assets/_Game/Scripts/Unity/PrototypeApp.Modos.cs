@@ -15,11 +15,11 @@ namespace FugaLotada.Game
         string GameName => mode == Mode.Campaign ? T("level", levelNumber) : mode == Mode.Weekly ? T("board", boardIndex + 1)
             : mode == Mode.Challenge ? T("duel") : mode == Mode.Practice ? T("practice") : mode == Mode.Rescue ? T("rescue") : MissionText("ms", special);
 
-        void Play(Board board, Mode kind)
+        void Play(Board board, Mode kind, Level level = null)
         {
             this.board = board;
             CloseRefuge();
-            Begin(board.Build(), kind);
+            Begin(level ?? board.Build(), kind);
         }
 
         void StartSpecial(Special s)
@@ -35,7 +35,7 @@ namespace FugaLotada.Game
             Dados.Event($"denovo:{DataLevel}:{DataPoint}");
             if (mode == Mode.Campaign) Load(levelNumber);
             else if (mode == Mode.Special) StartSpecial(special);
-            else Play(board, mode);
+            else Play(board, mode, game.Level);
         }
 
         /// <summary>Sai da partida para o lugar de onde ela veio.</summary>
@@ -48,6 +48,7 @@ namespace FugaLotada.Game
             OpenMenu();
             if (from == Mode.Weekly) OpenWeek();
             else if (from == Mode.Challenge) OpenDuel(duelCode);
+            else if (from == Mode.Special && Progress.IsDistrict(special)) { var m = Regions.Of(special); OpenDistrict(Regions.Of(m), false); OpenWard(Ward.Mark, m); }
             else if (from == Mode.Special) OpenRefuge();
             else if (from == Mode.Rescue) OpenRescue(rescueCode);
         }
@@ -97,7 +98,8 @@ namespace FugaLotada.Game
             float y = box.y + 380;
             if (mission)
             {
-                Picture(Around(new Vector2(Width / 2, y + 50), 190), Hero(special), Progress.MissionPlace[(int)special]);
+                if (Progress.IsDistrict(special)) Face(Around(new Vector2(Width / 2, y + 50), 190), Regions.Of(special).Voice);
+                else Picture(Around(new Vector2(Width / 2, y + 50), 190), Hero(special), Progress.MissionPlace[(int)special]);
                 Text(new Rect(box.x + 50, y + 145, box.width - 100, 115), MissionText("mw", special), label, Orange);
                 if (haul.Items != null || haul.Food > 0) Text(new Rect(box.x + 40, y + 335, box.width - 80, 50), T("city_got", Contents(new Haul { Items = haul.Items, Food = haul.Food })), small, Good);
                 if (reward.Total > 0)
@@ -106,7 +108,7 @@ namespace FugaLotada.Game
                     Text(new Rect(Width / 2 - 30, y + 258, 300, 90), "+" + counted, new GUIStyle(title) { alignment = TextAnchor.MiddleLeft }, new Color(1, .85f, .35f));
                 }
                 if (Button(new Rect(box.x + 45, box.yMax - 165, 330, 130), T("replay"))) { Retry(); return; }
-                if (Button(new Rect(box.x + 395, box.yMax - 165, 520, 130), T("see_refuge"), action)) Leave();
+                if (Button(new Rect(box.x + 395, box.yMax - 165, 520, 130), T(Progress.IsDistrict(special) ? "see_city" : "see_refuge"), action)) Leave();
                 return;
             }
 

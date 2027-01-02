@@ -175,11 +175,11 @@ namespace FugaLotada.Core
             { "th14", new[] { "Forest", "Floresta", "Bosque" } },
         };
 
-        public static IEnumerable<string> Keys => Table.Keys.Concat(More.Keys).Concat(City.Keys).Concat(Trips.Keys).Concat(Social.Keys);
+        public static IEnumerable<string> Keys => Table.Keys.Concat(More.Keys).Concat(City.Keys).Concat(Trips.Keys).Concat(Social.Keys).Concat(Districts.Keys);
 
         public static string Get(Language language, string key, params object[] args)
         {
-            var text = (Table.TryGetValue(key, out var row) || City.TryGetValue(key, out row) || Trips.TryGetValue(key, out row) || Social.TryGetValue(key, out row) ? row : More[key])[(int)language];
+            var text = (Table.TryGetValue(key, out var row) || City.TryGetValue(key, out row) || Trips.TryGetValue(key, out row) || Social.TryGetValue(key, out row) || Districts.TryGetValue(key, out row) ? row : More[key])[(int)language];
             return args.Length == 0 ? text : Plural(string.Format(text, args));
         }
 

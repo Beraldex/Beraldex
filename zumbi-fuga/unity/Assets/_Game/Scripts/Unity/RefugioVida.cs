@@ -6,7 +6,7 @@ namespace FugaLotada.Game
     /// <summary>O que o jogador conquistou no refúgio e aparece no cenário. Uma fotografia do progresso, sem regras.</summary>
     struct Cidade
     {
-        public int Story, Lights;
+        public int Story, Lights, Clock, Crop, Gear, Gate;
         public bool[] Met;
         public int[] Spot;
         public bool Party, Family, Trained, Escorted, Post, Camp, Found, Signal;
@@ -27,11 +27,13 @@ namespace FugaLotada.Game
             return c;
         }
 
+        static int Of(Progress p, Pick what) => p.PickOpen(what) ? p.Style(what) : 1;
+
         public static Cidade Of(Progress p)
         {
             var c = new Cidade
             {
-                Story = p.StoryReady ? p.Story : -1, Lights = p.Lights, Party = p.Celebrated, Met = new bool[6], Spot = new int[6], Away = new bool[6],
+                Story = p.StoryReady ? p.Story : -1, Lights = p.Lights, Clock = Of(p, Pick.Clock), Crop = Of(p, Pick.Greenhouse), Gear = Of(p, Pick.Gear), Gate = Of(p, Pick.Gate), Party = p.Celebrated, Met = new bool[6], Spot = new int[6], Away = new bool[6],
                 Family = p.MissionWon(Special.Radio) && !p.SceneReady(Scene.Radio), Trained = p.MissionWon(Special.Training), Escorted = p.Met(Resident.Marcos),
                 Garden = p.UpgradeLevel(Upgrade.Garden), Tower = p.UpgradeLevel(Upgrade.Tower), Workshop = p.UpgradeLevel(Upgrade.Workshop),
                 Post = p.GuardPost, Copter = p.CopterParts,
@@ -59,7 +61,8 @@ namespace FugaLotada.Game
         static readonly Mesh[] hats = new Mesh[6];
 
         /// <summary>O chapéu diz quem é quem de longe.</summary>
-        static Mesh Hat(int resident)
+        internal static (string model, Color cloth, float tint) LookOf(int resident) => Looks[resident];
+        internal static Mesh Hat(int resident)
         {
             if (hats[resident] != null) return hats[resident];
             var m = new Malha();

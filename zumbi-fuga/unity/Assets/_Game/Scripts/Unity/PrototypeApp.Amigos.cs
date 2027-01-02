@@ -156,6 +156,8 @@ namespace FugaLotada.Game
                 return hit;
             }
             if (Tool(18, 326, "pincel")) { OpenDecor(); return; }
+            if (Tool(18, 450, "mapa")) { OpenMap(); return; }
+            if (progress.RegionWithNews != null) Icon(Around(new Vector2(122, 458), 54), "novo");
             if (!Online) return;
             if (Tool(950, 326, "trofeu")) { LoadSocial(); OpenSheet(Sheet.Cups); return; }
             int food = Social["gifts"].Int;

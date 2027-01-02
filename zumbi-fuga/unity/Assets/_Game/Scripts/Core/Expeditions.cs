@@ -3,7 +3,7 @@ using System;
 namespace FugaLotada.Core
 {
     /// <summary>Destinos das expedições. Os números são guardados no progresso: acrescente só no fim.</summary>
-    public enum Trip { Market, Workshop, Hospital, Base, Airport }
+    public enum Trip { Market, Workshop, Hospital, Base, Airport, Outpost }
     /// <summary>O que uma expedição promete na saída. A promessa fica guardada e não muda até a volta.</summary>
     public enum Gain { Food, Upgrade, Item, Supply, Post, Copter }
     /// <summary>O que pode ser melhorado, sempre em três níveis.</summary>
@@ -87,7 +87,7 @@ namespace FugaLotada.Core
         public bool Away(Resident r) => TripOut && CurrentTrip.Goes(r);
 
         /// <summary>Nível da Torre que revela o destino.</summary>
-        public bool TripSeen(Trip t) => TripsOpen && UpgradeLevel(Upgrade.Tower) >= RefugeConfig.TripTower[(int)t];
+        public bool TripSeen(Trip t) => TripsOpen && (t != Trip.Outpost || Has(Perk.Outpost)) && UpgradeLevel(Upgrade.Tower) >= RefugeConfig.TripTower[(int)t];
 
         public bool GuardPost => store.Get("cityPost", 0) == 1;
         public int CopterParts => Math.Min(RefugeConfig.CopterParts, store.Get("cityCopter", 0));
@@ -156,7 +156,7 @@ namespace FugaLotada.Core
         /// <summary>A expedição que está na rua, como foi prometida.</summary>
         public TripPlan CurrentTrip => new TripPlan
         {
-            To = (Trip)Math.Max(0, Math.Min((int)Trip.Airport, store.Get("tripTo", 1) - 1)),
+            To = (Trip)Math.Max(0, Math.Min((int)Trip.Outpost, store.Get("tripTo", 1) - 1)),
             Gain = (Gain)store.Get("tripGain", 0), Food = store.Get("tripFood", 0), Item = store.Get("tripItem", 0) - 1,
             Cost = store.Get("tripCost", 0), Who = store.Get("tripWho", 0), Seconds = store.Get("tripEnd", 0) - store.Get("tripStart", 0)
         };
@@ -175,6 +175,7 @@ namespace FugaLotada.Core
             store.Set("tripTo" + to, store.Get("tripTo" + to, 0) + 1);
             for (int r = 0; r < 6; r++) if (trip.Goes((Resident)r)) store.Set("tripOf" + r, store.Get("tripOf" + r, 0) + 1);
             store.Set("tripScore", TripScore + (trip.Gain == Gain.Upgrade ? 2 : 1));
+            AddEffort(trip.To == Trip.Workshop && Has(Perk.Recycling) ? RecycledEffort : TripEffort, trip.To);
             haul.Food = trip.Food;
             store.Set("cityFood", Food + trip.Food);
             if (trip.Gain == Gain.Supply) { store.Set("cityStock", Stock + 1); haul.Supplies = 1; }
@@ -214,7 +215,7 @@ namespace FugaLotada.Core
         public static Special TrainingOf(Resident r) => Special.TrainNando + (int)r;
         public bool Trained(Resident r) => MissionWon(TrainingOf(r));
         public static bool IsCall(Special s) => s >= Special.CallHospital && s <= Special.CallNight;
-        public static bool IsTraining(Special s) => s >= Special.TrainNando;
+        public static bool IsTraining(Special s) => s >= Special.TrainNando && s <= Special.TrainMax;
 
         public bool CallsOpen => Built(Antenna) && MissionWon(Special.Radio);
         /// <summary>O pedido que está no ar agora. Muda quando é atendido ou quando o jogador prefere ouvir outro.</summary>

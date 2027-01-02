@@ -67,27 +67,34 @@ static class Bot
                 var blocked = level.Cars.Where(c => !game.HasLeft(c.Id) && !game.IsLocked(c.Id) && !game.HasZombie(c.Id) && !game.IsGated(c.Id) && !game.IsExitClear(c.Id)).ToList();
                 if (blocked.Count > 0) { game.Tap(blocked[rng.Next(blocked.Count)].Id); continue; }
             }
-            int best = -1;
-            double bestScore = double.MinValue;
-            int free = game.OpenSlots - game.Slots.Count;
-            foreach (var car in level.Cars)
-            {
-                if (!CanMove(game, car.Id)) continue;
-                game.Tap(car.Id);
-                double advice = 0;
-                if (free <= profile.Heeds)
-                {
-                    if (game.OpenSlots - game.Slots.Count < free) advice -= 40;
-                    if (profile.Keys && level.Cars.Any(c => c.KeyCarId == car.Id && !game.HasLeft(c.Id))) advice += 45;
-                }
-                double score = advice + Search(game, profile.Depth - 1) + profile.Noise * (rng.NextDouble() - rng.NextDouble());
-                game.Undo();
-                if (score > bestScore) { bestScore = score; best = car.Id; }
-            }
+            int best = Choose(game, profile, rng);
             if (best < 0) break;
             game.Tap(best);
         }
         return game;
+    }
+
+    /// <summary>O carro escolhido, ou -1 se nenhum pode sair. O estado volta a ser como era.</summary>
+    public static int Choose(GameState game, Profile profile, Random rng)
+    {
+        int best = -1;
+        double bestScore = double.MinValue;
+        int free = game.OpenSlots - game.Slots.Count;
+        foreach (var car in game.Level.Cars)
+        {
+            if (!CanMove(game, car.Id)) continue;
+            game.Tap(car.Id);
+            double advice = 0;
+            if (free <= profile.Heeds)
+            {
+                if (game.OpenSlots - game.Slots.Count < free) advice -= 40;
+                if (profile.Keys && game.Level.Cars.Any(c => c.KeyCarId == car.Id && !game.HasLeft(c.Id))) advice += 45;
+            }
+            double score = advice + Search(game, profile.Depth - 1) + profile.Noise * (rng.NextDouble() - rng.NextDouble());
+            game.Undo();
+            if (score > bestScore) { bestScore = score; best = car.Id; }
+        }
+        return best;
     }
 
     static bool CanMove(GameState game, int id) =>
@@ -95,7 +102,7 @@ static class Bot
 
     static double Search(GameState game, int depth)
     {
-        if (depth == 0 || game.Status != GameStatus.Playing) return Score(game);
+        if (depth == 0 || game.Status != GameStatus.Playing) return Value(game, false);
         double best = double.MinValue;
         foreach (var car in game.Level.Cars)
         {
@@ -104,13 +111,14 @@ static class Bot
             best = Math.Max(best, Search(game, depth - 1));
             game.Undo();
         }
-        return best == double.MinValue ? Score(game) : best;
+        return best == double.MinValue ? Value(game, false) : best;
     }
 
-    static double Score(GameState game)
+    public static double Value(GameState game, bool open)
     {
         if (game.Status == GameStatus.Won) return 10000;
-        if (game.Status != GameStatus.Playing) return -10000;
+        // "open": o que vem depois não se sabe, então vagas cheias ainda não são uma derrota certa.
+        if (game.Status == GameStatus.LostHorde || (!open && game.Status != GameStatus.Playing)) return -10000;
         int empty = 0;
         foreach (var p in game.Slots) empty += game.Level.Cars[p.CarId].Capacity - p.Filled;
         // Alarme prestes a disparar preocupa.

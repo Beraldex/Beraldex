@@ -109,10 +109,13 @@ namespace FugaLotada.Core
             "cityUp0", "cityUp1", "cityUp2", "cityPost", "cityCopter", "callTurn", "callDone",
             // decoração e lembranças de prêmios do servidor (desde a versão 4)
             "decor0", "decor1", "decor2", "decor3", "decor4", "decor5", "decor6", "decor7", "decorSaved",
-            "decorOld0", "decorOld1", "decorOld2", "decorOld3", "decorOld4", "decorOld5", "decorOld6", "decorOld7", "cityTeam", "cityCup"
+            "decorOld0", "decorOld1", "decorOld2", "decorOld3", "decorOld4", "decorOld5", "decorOld6", "decorOld7", "cityTeam", "cityCup",
+            // regiões da cidade (desde a versão 5): quase tudo é calculado das fases vencidas, aqui só o que é escolha ou lembrança
+            "xV", "xWelcome", "xSeen", "xLook", "xTold0", "xTold1", "xPick", "xWon", "xShow", "xP0", "xP1", "xP2", "xP3", "xP4", "xP5", "xP6", "xP7", "xP8", "xP9",
+            "xWork3", "xWork6", "xWork7", "xExtra3", "xExtra6", "xExtra7", "tripTo5", "trip5Day", "trip5Used", "xDay"
         };
         /// <summary>Versão do conteúdo. O começo do texto não muda, porque o servidor e as versões antigas o conferem.</summary>
-        public const int Version = 4;
+        public const int Version = 5;
         const string Head = "honk1";
 
         public static string Export(IStore store)

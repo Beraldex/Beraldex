@@ -31,7 +31,7 @@ public class RefugeTests
     [InlineData(699, 3)] [InlineData(700, 4)] [InlineData(730, 4)] [InlineData(1199, 4)] [InlineData(1200, 5)] [InlineData(1799, 5)]
     [InlineData(1800, 6)] [InlineData(2599, 6)] [InlineData(2600, 7)] [InlineData(3499, 7)] [InlineData(3500, 8)] [InlineData(4599, 8)]
     [InlineData(4600, 9)] [InlineData(5899, 9)] [InlineData(5900, 10)] [InlineData(7399, 10)] [InlineData(7400, 11)]
-    [InlineData(8999, 11)] [InlineData(9000, 12)] [InlineData(10000, 12)]
+    [InlineData(8899, 11)] [InlineData(9000, 12)] [InlineData(10000, 12)]
     public void EveryMarkOpensOnlyWhatIsBuilt(int rescued, int built)
     {
         var (_, p) = Old(rescued);

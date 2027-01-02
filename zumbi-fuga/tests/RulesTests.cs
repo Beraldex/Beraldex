@@ -154,6 +154,80 @@ public class RulesTests
     }
 
     [Fact]
+    public void VeryHardLevelsOfferTipsFirstAndTheSpotLater()
+    {
+        foreach (int n in new[] { 40, 70 }) { Assert.True(Balance.OffersMercy(n, 2)); Assert.False(Balance.OffersGuide(n, 2)); }
+        foreach (int n in new[] { 80, 100 })
+        {
+            Assert.False(Balance.OffersGuide(n, 1));
+            Assert.True(Balance.OffersGuide(n, 2)); Assert.False(Balance.OffersMercy(n, 2));
+            Assert.True(Balance.OffersMercy(n, 3)); Assert.False(Balance.OffersGuide(n, 3)); // nunca as duas juntas
+        }
+        foreach (int n in new[] { 60, 90 }) { Assert.True(Balance.OffersGuide(n, 5)); Assert.False(Balance.OffersMercy(n, 5)); }
+        // A vaga oferecida ocupa o lugar da comprada, e a partida com ajuda não vai para o ranking.
+        var game = new GameState(LevelGenerator.Generate(70));
+        Assert.True(game.AddExtraSlot());
+        Assert.False(game.AddExtraSlot());
+        Assert.Equal(game.Level.Slots + 1, game.SlotCount);
+    }
+
+    [Fact]
+    public void GuidePointsToACarThatStillWinsAndCountsAsHelp()
+    {
+        int seen = 0;
+        foreach (int n in Balance.GuideLevels)
+            for (int seed = 0; seed < 6; seed++)
+            {
+                var random = new Random(seed);
+                var game = new GameState(LevelGenerator.Generate(n));
+                while (game.Status == GameStatus.Playing)
+                {
+                    int car = Guide.Point(game);
+                    if (car >= 0)
+                    {
+                        seen++;
+                        var next = game.Clone();
+                        Assert.Equal(TapResult.Moved, next.Tap(car));
+                        Assert.True(next.Status == GameStatus.Won || Advisor.Solve(next, 200000) != null);
+                    }
+                    var free = game.Level.Cars.Where(c => Advisor.CanMove(game, c.Id)).ToList();
+                    if (free.Count == 0) break;
+                    game.Tap(free[random.Next(free.Count)].Id);
+                }
+            }
+        Assert.True(seen > 10, "dicas: " + seen);
+        var aided = new GameState(LevelGenerator.Generate(60));
+        aided.CountHelp();
+        foreach (int id in aided.Level.Solution) aided.Tap(id);
+        Assert.Equal(GameStatus.Won, aided.Status);
+        Assert.False(new Progress(new Memory()).KeepRun(aided));
+    }
+
+    [Fact]
+    public void ChangedLevelsStillRecognizeTheirOldBoards()
+    {
+        int changed = 0;
+        for (int n = 1; n <= LevelGenerator.LevelCount; n++)
+        {
+            if (!Tuning.TryOld(n, out var old)) continue;
+            changed++;
+            Level before = LevelGenerator.Generate(n, old, true), now = LevelGenerator.Generate(n);
+            string print = Boards.Print(before);
+            Assert.NotEqual(print, Boards.Print(now));
+            Assert.Equal(print, Boards.Print(new Board(n).Build(print)));
+            Assert.Equal(Boards.Print(now), Boards.Print(new Board(n).Build(Boards.Print(now))));
+            Assert.Null(new Board(n).Build("00000000"));
+            Assert.Equal(3, Play(now).Stars);
+            foreach (var g in now.Cars.GroupBy(c => c.Color)) Assert.Equal(g.Sum(c => c.Capacity), now.Queue.Count(c => c == g.Key));
+        }
+        Assert.Equal(24, changed);
+        Assert.False(Tuning.TryOld(1, out _));
+        // A impressão da 60 publicada na 5.2: se mudar, o gerador mudou e as partidas antigas se perdem.
+        Assert.True(Tuning.TryOld(60, out var sixty));
+        Assert.Equal("decf0812", Boards.Print(LevelGenerator.Generate(60, sixty)));
+    }
+
+    [Fact]
     public void OnlyUnaidedWinsAreKeptForTheRanking()
     {
         var progress = new Progress(new Memory());

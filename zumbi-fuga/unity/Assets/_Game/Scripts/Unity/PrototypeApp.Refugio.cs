@@ -30,6 +30,7 @@ namespace FugaLotada.Game
         /// <summary>Abre a cidade; o que foi construído desde a última visita surge na frente do jogador.</summary>
         void OpenRefuge()
         {
+            if (town.Open) town.Hide();
             screen = Screens.Refuge;
             plan = null;
             refuge.Close = false;
@@ -49,10 +50,14 @@ namespace FugaLotada.Game
         void CloseRefuge()
         {
             sheet = Sheet.None;
+            ward = Ward.None;
             plan = null;
+            cine = null;
+            pastShown = false;
             refuge.Close = false;
-            if (!refuge.Open) return;
-            refuge.Hide();
+            if (!refuge.Open && !town.Open && screen != Screens.Map) return;
+            if (refuge.Open) refuge.Hide();
+            if (town.Open) town.Hide();
             world.Show(true);
         }
 
@@ -189,7 +194,7 @@ namespace FugaLotada.Game
             Icon(new Rect(-left, bottom - 25, Screen.width / scale, 260), null, new Color(.04f, .05f, .06f, .82f));
             if (sheet == Sheet.Scene) { DrawScene(bottom); Swallow(); return; }
             if (Button(new Rect(90, bottom, 380, 130), T("back"))) { CloseRefuge(); OpenMenu(); return; }
-            if (Button(new Rect(500, bottom, 490, 130), T("play"), action)) { CloseRefuge(); Load(progress.Unlocked); return; }
+            if (Button(new Rect(500, bottom, 490, 130), T("play"), action)) { CloseRefuge(); PlayOn(); return; }
 
             if (sheet == Sheet.None)
             {
@@ -236,7 +241,7 @@ namespace FugaLotada.Game
             // fundo
             Icon(new Rect(-left, -top, Screen.width / scale, top + 312), null, new Color(.04f, .05f, .06f, .86f));
             Text(new Rect(0, 10, Width, 90), T("refuge"), refugeTitle ??= new GUIStyle(title) { fontSize = 78 });
-            Text(new Rect(0, 88, Width, 46), T("city_people", progress.Rescued), small, Soft);
+            Text(new Rect(0, 88, Width, 46), T("city_people", progress.Rescued.ToString("N0", Culture)), small, Soft);
             DrawTripChip();
             if (progress.Built(Progress.Garden))
             {
@@ -253,12 +258,14 @@ namespace FugaLotada.Game
             else
             {
                 Bar(new Rect(120, 142, Width - 240, 22), 1 - progress.ToNextSupply / (float)Progress.SupplyEvery, Orange);
-                Text(new Rect(50, 176, Width - 100, 110), T("city_supply", progress.ToNextSupply, Progress.SupplyCoins), label, Orange);
+                var next = Regions.All[1];
+                Text(new Rect(30, 172, Width - 60, 54), T("city_first"), label, Orange);
+                Text(new Rect(40, 222, Width - 80, 86), progress.RegionOpen(next) ? T("city_supply2", progress.ToNextSupply, Progress.SupplyCoins) : T("city_across", next.From), small);
             }
         }
 
         /// <summary>O que a construção faz, com os números da configuração.</summary>
-        string Purpose(int building) => T("bf" + building, building == Progress.Barricade ? RefugeConfig.ShieldEvery : RefugeConfig.StockEvery);
+        string Purpose(int building) => T("bf" + building, building == Progress.Barricade ? progress.ShieldEvery : RefugeConfig.StockEvery);
 
         void DrawFresh()
         {
@@ -527,8 +534,8 @@ namespace FugaLotada.Game
             }
         }
 
-        string StockNote => progress.Stock >= RefugeConfig.StockCap ? T("c_stock_full", progress.Stock, RefugeConfig.StockCap)
-            : T("c_stock", progress.Stock, RefugeConfig.StockCap, progress.StockLeft);
+        string StockNote => progress.Stock >= progress.StockCap ? T("c_stock_full", progress.Stock, progress.StockCap)
+            : T("c_stock", progress.Stock, progress.StockCap, progress.StockLeft);
 
         void OfferMission(Special s)
         {
@@ -661,7 +668,7 @@ namespace FugaLotada.Game
 
         string Prize(Special s)
         {
-            if (Progress.IsCall(s)) return T("n_food", RefugeConfig.CallFood);
+            if (Progress.IsCall(s)) return T("n_food", progress.CallFood);
             if (Progress.IsTraining(s)) return TrainingGift(s - Special.TrainNando);
             var (coins, item) = RefugeConfig.Prizes[(int)s];
             return T("n_coins", coins) + (item >= 0 ? ", 1 " + T("item" + item) : "");
@@ -673,25 +680,40 @@ namespace FugaLotada.Game
             bool won = progress.MissionWon(s) && !Progress.IsCall(s);
             var box = Frame(bottom, 830);
             int who = Hero(s);
-            Picture(new Rect(box.x + 24, box.y + 24, 250, 250), who, Progress.MissionPlace[sheetOf]);
-            Text(new Rect(box.x + 295, box.y + 20, box.width - 320, 84), MissionText("ms", s), new GUIStyle(title) { fontSize = 70, alignment = TextAnchor.MiddleLeft }, Orange);
+            if (Progress.IsDistrict(s)) Face(new Rect(box.x + 24, box.y + 24, 250, 250), Regions.Of(s).Voice);
+            else Picture(new Rect(box.x + 24, box.y + 24, 250, 250), who, Progress.MissionPlace[sheetOf]);
+            Text(new Rect(box.x + 295, box.y + 20, box.width - 320, 84), MissionText("ms", s), Fit(new GUIStyle(title) { fontSize = 70, alignment = TextAnchor.MiddleLeft }, MissionText("ms", s), box.width - 320, 84), Orange);
             Text(new Rect(box.x + 295, box.y + 106, box.width - 320, 190), MissionText("mi", s), new GUIStyle(small) { alignment = TextAnchor.UpperLeft });
             Slab(new Rect(box.x + 24, box.y + 305, box.width - 48, 170), new Color(.14f, .18f, .23f, 1));
             Icon(new Rect(box.x + 44, box.y + 350, 80, 80), "alvo");
             Text(new Rect(box.x + 145, box.y + 305, box.width - 185, 170), Goal(s), new GUIStyle(small) { alignment = TextAnchor.MiddleLeft });
-            Text(new Rect(box.x + 30, box.y + 485, box.width - 60, 80), won ? T("m_paid") : T("m_prize", Prize(s)), label, won ? Soft : new Color(1, .85f, .35f));
+            Text(new Rect(box.x + 30, box.y + 485, box.width - 60, 80), won ? T("m_paid") : Prize(s).StartsWith("0 ") ? T("m_free") : T("m_prize", Prize(s)), label, won ? Soft : new Color(1, .85f, .35f));
             Text(new Rect(box.x + 40, box.y + 565, box.width - 80, 100), T("m_safe"), small, Soft);
-            if (Button(new Rect(box.x + 40, box.yMax - 145, 380, 120), T("later"))) { CloseSheet(); return; }
+            if (Button(new Rect(box.x + 40, box.yMax - 145, 380, 120), T("later"))) { if (!BackCity()) CloseSheet(); return; }
             if (Button(new Rect(box.x + 450, box.yMax - 145, box.width - 490, 120), T("start"), action)) StartSpecial(s);
         }
 
         /// <summary>O retrato de quem a missão procura, em cima do carro ou da pessoa marcada.</summary>
         void DrawMissionMark()
         {
-            if (mode != Mode.Special || Event.current.type != EventType.Repaint) return;
+            if (Event.current.type != EventType.Repaint) return;
             var level = game.Level;
+            for (int i = 0; level.Group != null && i < level.Group.Length; i++)
+                if (world.InLine(level.Group[i]) is Vector3 head) Symbol(Point(head) + Vector2.down * 50, GroupIcons[i % GroupIcons.Length]);
+            if (level.Flagged != null) foreach (int car in level.Flagged) if (!game.HasLeft(car)) Symbol(Point(world.CarTop(car)) + Vector2.down * 30, special == Special.Corridor ? "cruz" : "engrenagem");
+            if (mode != Mode.Special) return;
             if (level.Marked >= 0 && !game.HasLeft(level.Marked)) Badge(Point(world.CarTop(level.Marked)) + Vector2.down * 58, "m_max");
             if (level.Guest >= 0 && world.InLine(level.Guest) is Vector3 at) Badge(Point(at) + Vector2.down * 62, special == Special.Escort ? "m_marcos" : null);
+        }
+
+        static readonly string[] GroupIcons = { "coracao", "estrela", "losango", "casa", "raio" };
+
+        /// <summary>Marca pequena em cima de quem importa para a história. Não muda nada na fase.</summary>
+        void Symbol(Vector2 at, string icon)
+        {
+            Icon(Around(at, 66), "disco", Orange);
+            Icon(Around(at, 58), "disco", new Color(.10f, .12f, .15f));
+            Icon(Around(at, 42), icon);
         }
 
         void Badge(Vector2 at, string picture)

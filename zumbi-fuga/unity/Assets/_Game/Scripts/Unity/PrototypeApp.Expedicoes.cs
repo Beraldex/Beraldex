@@ -92,7 +92,7 @@ namespace FugaLotada.Game
 
             const float row = 196, closed = 96;
             float size = 300;
-            foreach (Trip t in Enum.GetValues(typeof(Trip))) size += progress.TripSeen(t) ? row : closed;
+            foreach (Trip t in Enum.GetValues(typeof(Trip))) size += progress.TripSeen(t) ? row : t == Trip.Outpost ? 0 : closed;
             var box = Frame(bottom, size);
             Text(new Rect(box.x + 30, box.y + 14, box.width - 250, 90), T("trips"), new GUIStyle(title) { fontSize = 72, alignment = TextAnchor.MiddleLeft }, Orange);
             CloseButton(box);
@@ -102,7 +102,8 @@ namespace FugaLotada.Game
             {
                 bool open = progress.TripSeen(t);
                 var r = new Rect(box.x + 20, y, box.width - 40, (open ? row : closed) - 10);
-                y += open ? row : closed;
+                y += open ? row : t == Trip.Outpost ? 0 : closed;
+                if (t == Trip.Outpost && !open) continue;
                 Slab(r, new Color(.12f, .15f, .19f, 1));
                 if (!open)
                 {

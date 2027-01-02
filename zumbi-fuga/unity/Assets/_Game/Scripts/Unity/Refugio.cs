@@ -148,11 +148,13 @@ namespace FugaLotada.Game
         /// <summary>Dia e noite acompanham o relógio do jogador.</summary>
         static Func<int> Hour = () => DateTime.Now.Hour;
 
-        void Light()
+        void Light() => night = Sky(camera, city.Clock);
+
+        /// <summary>A luz do dia ou da noite, igual no assentamento e nas outras regiões. clock: 1 o relógio, 2 sempre dia, 3 sempre noite.</summary>
+        internal static bool Sky(Camera camera, int clock)
         {
-            int hour = Hour();
-            night = hour >= 18 || hour < 6;
-            bool gold = hour == 17 || hour == 6;
+            int hour = clock == 2 ? 12 : clock == 3 ? 22 : Hour();
+            bool night = hour >= 18 || hour < 6, gold = hour == 17 || hour == 6;
             var sun = UnityEngine.Object.FindAnyObjectByType<Light>();
             sun.color = night ? new Color(.62f, .72f, 1) : gold ? new Color(1, .70f, .45f) : new Color(1, .94f, .82f);
             sun.intensity = night ? .72f : 1.02f;
@@ -161,6 +163,7 @@ namespace FugaLotada.Game
             RenderSettings.ambientEquatorColor = night ? new Color(.22f, .24f, .33f) : new Color(.42f, .41f, .39f);
             RenderSettings.ambientGroundColor = new Color(.15f, .15f, .14f);
             camera.backgroundColor = new Color(.06f, .08f, .07f);
+            return night;
         }
 
         void Floor(string texture, Color tone, float scale, float x, float z, float w, float h, float y)
@@ -238,6 +241,18 @@ namespace FugaLotada.Game
             if (story >= 0 && (story < 3 || built <= 8)) Workshop(w);
             if (built > 4) Garden();
             if (built > 7) Lamps(z1);
+            if (built == Plan.Length)
+            {
+                // Do outro lado da estrada, as primeiras luzes do bairro vizinho.
+                var m = new Malha();
+                foreach (float x in new[] { -5.4f, -2.7f, 2.7f, 5.4f })
+                {
+                    m.Box(new Vector3(x, 1.1f, South - 6.4f), new Vector3(.1f, 2.2f, .1f), Malha.Fixed(.16f, .18f, .20f));
+                    m.Round(new Vector3(x, 2.3f, South - 6.4f), Vector3.one * .42f, .2f, Malha.Fixed(2.3f, 1.8f, .9f));
+                    Glow(x, South - 6.4f, 4.5f, new Color(1, .78f, .42f, night ? .5f : .28f));
+                }
+                Shape("vizinhos", m);
+            }
             Souvenirs(z1);
         }
 
@@ -272,16 +287,24 @@ namespace FugaLotada.Game
         void Garden()
         {
             var m = new Malha();
+            Color[] flowers = { Malha.Fixed(.95f, .32f, .30f), Malha.Fixed(.98f, .80f, .20f), Malha.Fixed(.95f, .95f, .95f), Malha.Fixed(.85f, .45f, .85f) };
             Color soil = Malha.Fixed(.24f, .16f, .10f), green = Malha.Fixed(.26f, .52f, .16f), light = Malha.Fixed(.46f, .68f, .22f), red = Malha.Fixed(.82f, .16f, .09f), wood = Malha.Fixed(.45f, .30f, .18f);
             for (int r = 0; r < 3; r++)
             {
                 float z = -.35f + r * 1.1f;
+                if (city.Crop == 2) for (int i = 0; i < 4; i++) m.Round(new Vector3(3.9f + i * 1.07f, .25f, z), new Vector3(1, 1.25f, .8f), .4f, Malha.Fixed(.62f, .86f, .90f));
                 m.Box(new Vector3(5.5f, .1f, z), new Vector3(4.6f, .2f, .72f), wood);
                 m.Box(new Vector3(5.5f, .13f, z), new Vector3(4.44f, .2f, .56f), soil);
                 for (int i = 0; i < 9; i++)
                 {
                     var p = new Vector3(3.5f + i * .5f, .3f, z);
                     float s = Roll(.26f, .4f);
+                    if (city.Crop == 3)
+                    {
+                        m.Round(p, new Vector3(s, s, s), s / 2, green);
+                        m.Round(p + Vector3.up * .2f, Vector3.one * .26f, .12f, flowers[(i + r) % flowers.Length]);
+                        continue;
+                    }
                     m.Round(p, new Vector3(s, s * (r == 1 ? 1.7f : .9f), s), s / 2, r == 1 ? green : i % 2 == 0 ? light : green);
                     if (r == 1) m.Round(p + new Vector3(.08f, .22f, -.14f), Vector3.one * .15f, .075f, red);
                 }
@@ -330,7 +353,7 @@ namespace FugaLotada.Game
                 Leaf(m, side);
             }
             // A viga e a placa em cima fazem a entrada aparecer de longe.
-            m.Box(new Vector3(0, 2.75f, South), new Vector3(4.3f, .26f, .3f), Malha.Fixed(.44f, .30f, .18f));
+            m.Box(new Vector3(0, 2.75f, South), new Vector3(4.3f, .26f, .3f), city.Gate == 2 ? Malha.Fixed(.55f, .60f, .66f) : city.Gate == 3 ? Malha.Fixed(.95f, .70f, .18f) : Malha.Fixed(.44f, .30f, .18f));
             m.Box(new Vector3(0, 2.8f, South - .17f), new Vector3(1.7f, .62f, .08f), stage > 1 ? Malha.Fixed(.90f, .42f, .08f) : Malha.Fixed(.70f, .52f, .30f));
             Shape("cerca", m);
         }
@@ -339,17 +362,19 @@ namespace FugaLotada.Game
         void Leaf(Malha m, int side)
         {
             const float wide = 1.5f, high = 2.05f;
-            Color rail = stage > 1 ? Malha.Fixed(.30f, .33f, .36f) : Malha.Fixed(.34f, .22f, .13f), iron = Malha.Fixed(.20f, .22f, .24f);
+            Color rail = city.Gate == 2 ? Malha.Fixed(.30f, .36f, .42f) : city.Gate == 3 ? Malha.Fixed(.62f, .40f, .08f) : stage > 1 ? Malha.Fixed(.30f, .33f, .36f) : Malha.Fixed(.34f, .22f, .13f), iron = Malha.Fixed(.20f, .22f, .24f);
             for (int i = 0; i < 5; i++)
             {
                 float shade = Roll(.88f, 1.12f);
-                m.Box(new Vector3(side * (.17f + i * .305f), high / 2 + .06f, South), new Vector3(.28f, high * Roll(.96f, 1.03f), .1f), Malha.Fixed(.62f * shade, .44f * shade, .27f * shade));
+                m.Box(new Vector3(side * (.17f + i * .305f), high / 2 + .06f, South), new Vector3(.28f, high * Roll(.96f, 1.03f), .1f), city.Gate == 2 ? Malha.Fixed(.62f * shade, .68f * shade, .74f * shade) : city.Gate == 3 ? Malha.Fixed(.98f * shade, .74f * shade, .22f * shade) : Malha.Fixed(.62f * shade, .44f * shade, .27f * shade));
             }
             var middle = new Vector3(side * (wide / 2 + .04f), 0, South - .09f);
             foreach (float y in new[] { .42f, 1.72f }) m.Box(middle + Vector3.up * y, new Vector3(wide, .17f, .1f), rail);
             m.Box(middle + Vector3.up * 1.07f, new Vector3(Mathf.Sqrt(wide * wide + 1.69f) - .1f, .14f, .09f), rail, Quaternion.Euler(0, 0, side * -41));
             m.Box(new Vector3(side * .1f, 1.07f, South - .16f), new Vector3(.09f, .4f, .09f), iron);
         }
+
+        static readonly Dictionary<int, Material>[] gear = new Dictionary<int, Material>[4];
 
         GameObject Raise(int i)
         {
@@ -365,6 +390,14 @@ namespace FugaLotada.Game
                 // A barricada guarda os dois lados do portão.
                 var other = Modelos.Object(o.Model, Modelos.Load(o.Model), Modelos.Skin(o.Model), go.transform);
                 other.transform.localPosition = new Vector3(-o.At.x * 2, 0, 0);
+            }
+            // Torre, gerador e antena no acabamento escolhido na oficina de protótipos.
+            if (city.Gear > 1 && (i == 5 || i == 7 || i == 10))
+            {
+                if (gear[city.Gear] == null) gear[city.Gear] = new Dictionary<int, Material>();
+                if (!gear[city.Gear].TryGetValue(i, out var finish)) gear[city.Gear][i] = finish = new Material(Modelos.Skin(o.Model)) { color = city.Gear == 2 ? new Color(1.35f, .82f, .56f) : new Color(.72f, 1, 1.4f) };
+                foreach (var r in body.GetComponentsInChildren<Renderer>()) r.sharedMaterial = finish;
+                if (city.Gear == 3) Glow(o.At.x, o.At.z, 6, new Color(.3f, .7f, 1, .45f));
             }
             if (i == 2) fireGlow = Glow(o.At.x, o.At.z, 7, new Color(1, .5f, .15f, .4f));
             return go;

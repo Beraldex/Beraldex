@@ -39,7 +39,7 @@ namespace FugaLotada.Core
             number >= BusesFrom && number % 9 == 1 ? Mix.Buses : number >= SmallFrom && number % 9 == 0 ? Mix.Small : Mix.Normal;
 
         /// <summary>Os acontecimentos da fase: todos os conhecidos no começo, depois combinações sorteadas.</summary>
-        public static HashSet<Challenge> ChallengesOf(int number)
+        public static HashSet<Challenge> ChallengesOf(int number, bool before = false)
         {
             var known = new List<Challenge>();
             for (int i = 0; i < ChallengeFrom.Length; i++)
@@ -49,6 +49,8 @@ namespace FugaLotada.Core
                 if (number >= ChallengeFrom[i]) known.Add((Challenge)i);
             }
             if (number <= MysteryFrom + 1) return new HashSet<Challenge>(known);
+            // A última fase junta três regras que se leem no tabuleiro: chave, portão e trovão. Nada escondido.
+            if (number == LevelCount && !before) return new HashSet<Challenge> { Challenge.Lock, Challenge.Gate, Challenge.Thunder };
 
             var rng = new Random(number * 31 + 7);
             int count = 2 + (number > 90 ? 1 : 0) + (number > 400 && number % 2 == 0 ? 1 : 0) + (IsHard(number) ? 1 : 0);
@@ -83,12 +85,13 @@ namespace FugaLotada.Core
         public static Level Generate(int number) => Generate(number, Tuning.For(number));
 
         /// <summary>Gera com um ajuste específico (usado pela ferramenta de calibração).</summary>
-        public static Level Generate(int number, Tune tune)
+        /// <param name="before">A fase 1.000 como era até a versão 5.2, para reconhecer desafios antigos.</param>
+        public static Level Generate(int number, Tune tune, bool before = false)
         {
             bool hard = IsHard(number), mega = IsMega(number), narrow = IsNarrow(number);
             bool relief = number > 1 && IsHard(number - 1); // respiro depois da difícil
             var mix = MixOf(number);
-            var events = ChallengesOf(number);
+            var events = ChallengesOf(number, before);
             var (width, height) = SizeOf(number);
 
             int cars = number <= 17 ? 5 + number : number < BigFrom ? 20 + number % 3 : 23 + number % 4;

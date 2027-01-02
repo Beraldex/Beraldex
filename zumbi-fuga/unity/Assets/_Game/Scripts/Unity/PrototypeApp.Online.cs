@@ -815,14 +815,15 @@ namespace FugaLotada.Game
         /// <summary>De onde veio o tabuleiro do desafio.</summary>
         string BoardName(Json d) => T(d["seed"].Int < 0 ? "board_level" : d["rematch"].Bool ? "board_rematch" : "board_week", d["number"].Int);
 
-        readonly Dictionary<Board, int> ceilings = new Dictionary<Board, int>();
+        readonly Dictionary<string, int> ceilings = new Dictionary<string, int>();
 
         /// <summary>A marca é a maior que o tabuleiro permite? Então só dá para igualar.</summary>
         bool IsTop(Json d, int score)
         {
             if (d["rules"].Int != Boards.Rules) return false;
             var on = new Board(d["number"].Int, d["seed"].Int);
-            if (!ceilings.TryGetValue(on, out int top)) ceilings[on] = top = Boards.Ceiling(on.Build());
+            string print = d["print"].Text;
+            if (!ceilings.TryGetValue(print, out int top)) ceilings[print] = top = Boards.Ceiling(on.Build(print) ?? on.Build());
             return score >= top;
         }
 
@@ -881,14 +882,16 @@ namespace FugaLotada.Game
         void PlayDuel(Json d)
         {
             var on = new Board(d["number"].Int, d["seed"].Int);
-            if (Boards.Print(on.Build()) != d["print"].Text) Toast(T("e_version"));
-            else Play(on, Mode.Challenge);
+            var level = on.Build(d["print"].Text);
+            if (level == null) Toast(T("e_version"));
+            else Play(on, Mode.Challenge, level);
         }
 
         void ShareDuel(Json d)
         {
             var part = Mine(d)["part"];
-            var level = new Board(d["number"].Int, d["seed"].Int).Build();
+            var on = new Board(d["number"].Int, d["seed"].Int);
+            var level = on.Build(d["print"].Text) ?? on.Build();
             OpenShare(DuelMessage(level, part["combo"].Int, part["score"].Int), d["url"].Text, d["code"].Text, () => OpenDuel(duelCode));
         }
 

@@ -43,7 +43,42 @@ namespace FugaLotada.EditorTools
         }
 
         [MenuItem("Outbreak Lot/2. Gerar APK de teste (Android)")]
-        public static void BuildApk() => Build(BuildTarget.Android, "Builds/FugaLotada.apk", false);
+        public static void BuildApk()
+        {
+            // Ferramentas do Android instaladas fora do Unity Hub.
+            var tools = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UnityEditor.Android.AndroidExternalToolsSettings")).FirstOrDefault(t => t != null);
+            foreach (var (variable, property) in new[] { ("OUTBREAK_JDK", "jdkRootPath"), ("OUTBREAK_SDK", "sdkRootPath"), ("OUTBREAK_NDK", "ndkRootPath") })
+            {
+                string folder = Environment.GetEnvironmentVariable(variable);
+                if (tools != null && !string.IsNullOrEmpty(folder)) tools.GetProperty(property).SetValue(null, folder);
+            }
+            PlayerSettings.bundleVersion = Argument("versao") ?? PlayerSettings.bundleVersion;
+            if (int.TryParse(Argument("numero"), out int code)) PlayerSettings.Android.bundleVersionCode = code;
+            // A assinatura fica fora do projeto: caminho e senha chegam pelo ambiente de quem compila.
+            string key = Environment.GetEnvironmentVariable("OUTBREAK_KEYSTORE"), pass = Environment.GetEnvironmentVariable("OUTBREAK_KEYPASS");
+            bool signed = !string.IsNullOrEmpty(key) && !string.IsNullOrEmpty(pass);
+            PlayerSettings.Android.useCustomKeystore = signed;
+            if (signed)
+            {
+                PlayerSettings.Android.keystoreName = key;
+                PlayerSettings.Android.keyaliasName = "outbreaklot";
+                PlayerSettings.Android.keystorePass = PlayerSettings.Android.keyaliasPass = pass;
+            }
+            try { Build(BuildTarget.Android, "Builds/OutbreakLot.apk", false); }
+            finally
+            {
+                PlayerSettings.Android.useCustomKeystore = false;
+                PlayerSettings.Android.keystoreName = PlayerSettings.Android.keyaliasName = "";
+                AssetDatabase.SaveAssets();
+            }
+        }
+
+        static string Argument(string name)
+        {
+            var args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, "-" + name);
+            return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+        }
 
         [MenuItem("Outbreak Lot/3. Gerar AAB para o Google Play")]
         public static void BuildBundle() => Build(BuildTarget.Android, "Builds/FugaLotada.aab", true);
@@ -147,7 +182,7 @@ namespace FugaLotada.EditorTools
             Configure();
             bool hasAdMob = AppDomain.CurrentDomain.GetAssemblies()
                 .Any(a => a.GetType("GoogleMobileAds.Api.MobileAds") != null);
-            if (!hasAdMob && !EditorUtility.DisplayDialog("Sem AdMob",
+            if (!hasAdMob && !Application.isBatchMode && !EditorUtility.DisplayDialog("Sem AdMob",
                     "O plugin de anúncios não está instalado. O build terá o anúncio SIMULADO e não serve para publicar.",
                     "Gerar mesmo assim", "Cancelar"))
                 return;
@@ -161,6 +196,7 @@ namespace FugaLotada.EditorTools
                 target = target
             });
             Debug.Log($"Outbreak Lot: build {report.summary.result} em {path}");
+            if (Application.isBatchMode && report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
         }
     }
 }

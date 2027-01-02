@@ -1,0 +1,23 @@
+34 apontadas, 22 confirmadas com 300 partidas
+90*  antes atento 13.7 duas 15.3 (0,0,6; 84 pessoas)  -> 2,0,31 atento 45.7 duas 39.3, 96 pessoas
+96  antes atento 11.3 duas 42.0 (0,0,11; 122 pessoas)  -> 1,0,12 atento 62.0 duas 61.0, 112 pessoas
+147  antes atento 16.7 duas 51.3 (0,0,5; 136 pessoas)  -> 1,0,28 atento 54.3 duas 57.3, 140 pessoas
+152  antes atento 5.3 duas 76.7 (0,0,5; 118 pessoas)  -> 1,0,12 atento 59.7 duas 61.0, 126 pessoas
+212  antes atento 6.0 duas 64.7 (1,0,5; 132 pessoas)  -> 2,0,24 atento 59.0 duas 59.0, 138 pessoas
+224  antes atento 0.7 duas 59.7 (0,0,0; 134 pessoas)  -> 1,0,7 atento 58.3 duas 61.3, 126 pessoas
+309  antes atento 0.0 duas 59.7 (0,0,5; 122 pessoas)  -> 2,0,22 atento 55.0 duas 65.0, 120 pessoas
+330*  antes atento 7.3 duas 36.0 (1,0,10; 116 pessoas)  -> 0,0,11 atento 48.0 duas 52.0, 106 pessoas
+340*  antes atento 0.0 duas 46.3 (0,0,4; 140 pessoas)  -> 2,0,21 atento 42.7 duas 42.7, 128 pessoas
+379  antes atento 8.3 duas 44.7 (2,0,5; 144 pessoas)  -> 2,0,8 atento 55.7 duas 56.0, 156 pessoas
+480*  antes atento 12.3 duas 19.3 (0,1,8; 128 pessoas)  -> 2,0,33 atento 39.7 duas 46.0, 118 pessoas
+520*  antes atento 9.7 duas 31.3 (0,0,10; 154 pessoas)  -> 1,0,16 atento 50.3 duas 51.3, 140 pessoas
+700*  antes atento 1.0 duas 30.3 (0,0,0; 146 pessoas)  -> 1,0,23 atento 40.3 duas 41.3, 132 pessoas
+708  antes atento 2.0 duas 37.3 (0,0,5; 126 pessoas)  -> 1,0,29 atento 57.0 duas 57.3, 116 pessoas
+809  antes atento 3.3 duas 46.7 (0,0,8; 114 pessoas)  -> 2,0,29 atento 62.7 duas 63.3, 102 pessoas
+812  antes atento 22.3 duas 43.3 (0,0,5; 126 pessoas)  -> 2,0,22 atento 58.7 duas 58.7, 114 pessoas
+838  antes atento 0.0 duas 55.0 (4,-1,5; 112 pessoas)  -> 2,0,39 atento 57.0 duas 60.0, 116 pessoas
+849  antes atento 0.0 duas 61.0 (0,0,8; 134 pessoas)  -> 1,0,23 atento 74.3 duas 53.7, 120 pessoas
+850*  antes atento 0.3 duas 43.3 (0,0,10; 126 pessoas)  -> 1,0,22 atento 37.3 duas 47.0, 128 pessoas
+870*  antes atento 11.7 duas 21.3 (1,0,8; 134 pessoas)  -> 2,0,17 atento 35.7 duas 46.3, 126 pessoas
+879  antes atento 10.0 duas 54.7 (1,0,8; 138 pessoas)  -> 2,0,16 atento 58.7 duas 62.7, 144 pessoas
+906  antes atento 4.3 duas 53.7 (2,0,0; 134 pessoas)  -> 0,0,15 atento 50.3 duas 61.7, 122 pessoas

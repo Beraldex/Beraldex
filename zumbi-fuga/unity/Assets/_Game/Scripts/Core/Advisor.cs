@@ -134,4 +134,44 @@ namespace FugaLotada.Core
             return h;
         }
     }
+
+    /// <summary>
+    /// A dica guiada: aponta um carro que ainda leva a uma saída conferida até o fim, só quando a escolha importa
+    /// (poucas vagas e alguma opção sem saída conhecida). Mostra uma jogada, nunca a solução inteira.
+    /// Confere um carro por chamada, para caber entre dois quadros.
+    /// </summary>
+    public sealed class Guide
+    {
+        public const int Spots = 3, Budget = 1500;
+        readonly GameState game;
+        int next, good = -1, most = -1;
+        bool risky;
+
+        public Guide(GameState game) { this.game = game; }
+
+        /// <summary>Terminou de olhar: Car é a dica, ou -1 se nenhuma faz falta agora.</summary>
+        public bool Done { get; private set; }
+        public int Car => Done && risky ? good : -1;
+
+        public void Step()
+        {
+            if (Done) return;
+            if (game.Status != GameStatus.Playing || game.Slots.Count == 0 || game.OpenSlots - game.Slots.Count > Spots) { Done = true; return; }
+            while (next < game.Level.Cars.Length && !Advisor.CanMove(game, next)) next++;
+            if (next >= game.Level.Cars.Length) { Done = true; return; }
+            int id = next++;
+            var after = game.Clone();
+            after.Tap(id);
+            if (after.Status != GameStatus.Won && Advisor.Solve(after, Budget) == null) { risky = true; return; }
+            // Entre as que servem, a que embarca mais gente já: é a que dá para entender olhando a fila.
+            if (after.Boarded > most) { most = after.Boarded; good = id; }
+        }
+
+        public static int Point(GameState game)
+        {
+            var guide = new Guide(game);
+            while (!guide.Done) guide.Step();
+            return guide.Car;
+        }
+    }
 }

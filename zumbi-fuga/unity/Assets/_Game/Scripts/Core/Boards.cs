@@ -10,6 +10,16 @@ namespace FugaLotada.Core
         public Board(int number, int seed = -1) { Number = number; Seed = seed; }
         public bool Campaign => Seed < 0;
         public Level Build() => Campaign ? LevelGenerator.Generate(Number) : LevelGenerator.Generate(Number, new Tune(0, 0, Seed));
+
+        /// <summary>O tabuleiro com esta impressão digital: o de agora ou o anterior da mesma fase. Null se não é nenhum dos dois.</summary>
+        public Level Build(string print)
+        {
+            var level = Build();
+            if (Boards.Print(level) == print) return level;
+            if (!Campaign || !Tuning.TryOld(Number, out var old)) return null;
+            level = LevelGenerator.Generate(Number, old, true);
+            return Boards.Print(level) == print ? level : null;
+        }
     }
 
     /// <summary>Os pontos de uma partida sem ajudas e de onde eles vieram.</summary>

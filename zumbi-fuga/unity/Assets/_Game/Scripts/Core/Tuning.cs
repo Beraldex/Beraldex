@@ -12,6 +12,18 @@ namespace FugaLotada.Core
     /// <summary>Ajuste de cada fase. Gerado por ferramentas/Calibrar; não edite à mão.</summary>
     public static partial class Tuning
     {
+        /// <summary>
+        /// Como eram as fases trocadas depois de publicadas. Partidas, desafios e resgates guardados com o tabuleiro
+        /// antigo continuam valendo: a impressão digital diz qual dos dois montar.
+        /// </summary>
+        public static bool TryOld(int number, out Tune tune)
+        {
+            for (int i = 0; i < Old.Length; i += 4)
+                if (Old[i] == number) { tune = new Tune(Old[i + 1], Old[i + 2], Old[i + 3]); return true; }
+            tune = default;
+            return false;
+        }
+
         public static Tune For(int number)
         {
             int i = (number - 1) * 3;

@@ -201,7 +201,7 @@ CREATE TABLE IF NOT EXISTS rescue_parts(code TEXT NOT NULL REFERENCES rescues ON
             if (r.Sides[side].Done) return r;
             if (r.Status == "expired") throw new Refused(410, "expired");
             if (r.Status == "invited" || !r.Sides[side].Mine) throw new Refused(403, "closed");
-            Judge(Build(r.Sides[side].Board), run);
+            Judge(r.Sides[side].Board, run);
             Run("INSERT INTO rescue_parts VALUES($1,$2,$3,$4,$5,$6)", code, side, me.Id, r.Sides[side].People, run.Moves, Time);
             r = Fill(me, FindRescue(me, code));
             if (r.Status == "done") Run("INSERT OR IGNORE INTO prizes SELECT DISTINCT player,'rescue',$2 FROM rescue_parts WHERE code=$1 AND player IS NOT NULL", code, Time);

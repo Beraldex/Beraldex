@@ -45,7 +45,7 @@ namespace FugaLotada.Core
 
         /// <summary>Sobreviventes resgatados necessários para cada construção.</summary>
         public static readonly int[] Buildings =
-            { 25, 120, 350, 700, 1200, 1800, 2600, 3500, 4600, 5900, 7400, 9000 };
+            { 25, 120, 350, 700, 1200, 1800, 2600, 3500, 4600, 5900, 7400, 8900 };
 
         /// <summary>Depois do refúgio completo, um reforço a cada tantas pessoas salvas.</summary>
         public const int SupplyEvery = 1000, SupplyCoins = 100;
@@ -118,6 +118,7 @@ namespace FugaLotada.Core
         public Reward Win(int level, int stars, int survivors, int comboCoins = 0, Match match = default)
         {
             PrepareRefuge();
+            PrepareRegions();
             var reward = new Reward { Building = -1, Item = -1, ChestItem = -1 };
             int before = Stars(level);
             bool hard = LevelGenerator.IsHard(level);
@@ -157,7 +158,11 @@ namespace FugaLotada.Core
                 ScoreChest(ref reward, level);
                 reward.RefugeReady = StepRefuge(built);
             }
-            else if (stars > before) reward.Coins = 5 * (stars - before); // só o que melhorou
+            else if (stars > before)
+            {
+                reward.Coins = 5 * (stars - before); // só o que melhorou
+                AddEffort(1);
+            }
 
             // Repetir a fase só paga o que o combo melhorou.
             int paid = store.Get("combo" + level, 0);
@@ -167,6 +172,7 @@ namespace FugaLotada.Core
             store.Set("stars" + level, Math.Max(before, stars));
             store.Set("unlocked", Math.Max(Unlocked, Math.Min(level + 1, LevelGenerator.LevelCount)));
             store.Set("coins", Coins + reward.Total);
+            StepProjects();
             return reward;
         }
 

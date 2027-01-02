@@ -337,6 +337,9 @@ namespace FugaLotada.Core
             return true;
         }
 
+        /// <summary>A dica guiada apontou uma jogada: as regras não mudam, mas a partida deixa de ser sem ajuda.</summary>
+        public void CountHelp() => Helps++;
+
         void ClearEvents()
         {
             LastBoardings.Clear();

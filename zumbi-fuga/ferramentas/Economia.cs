@@ -96,6 +96,75 @@ static class Economia
         Console.WriteLine($"Uma semana a partir da fase {start}: sem visitas {Week(false)}  com visitas {Week(true)}");
     }
 
+    /// <summary>A campanha inteira por perfil de visita. Grava o CSV e uma tabela em Markdown.</summary>
+    public static void Long(string path)
+    {
+        var levels = Enumerable.Range(1, LevelGenerator.LevelCount).AsParallel().AsOrdered().Select(n =>
+        {
+            var g = new GameState(LevelGenerator.Generate(n));
+            foreach (int id in g.Level.Solution) g.Tap(id);
+            return g;
+        }).ToArray();
+        int[] marks = { 40, 80, 100, 150, 250, 400, 600, 800, 1000 };
+        var csv = new List<string> { "perfil;fase;moedas;itens;alimentos;suprimentos_perdidos;fases_com_reserva_cheia;expedicoes;obras;regioes;missoes;trabalhos;gastos;compras_sem_dinheiro;itens_usados" };
+        foreach (var (name, every, pick, spend) in new[]
+        {
+            ("nunca visita", 0, Supply.Coins, false), ("visita a cada 10 fases", 10, Supply.Kit, false), ("visita sempre, moedas", 1, Supply.Coins, false),
+            ("visita sempre, itens", 1, Supply.Kit, false), ("visita a cada 10 e gasta", 10, Supply.Kit, true), ("nunca visita e gasta", 0, Supply.Coins, true)
+        })
+        {
+            long now = 1_800_000_000;
+            var p = new Progress(new Memory()) { Clock = () => now };
+            int lost = 0, full = 0, trips = 0, spent = 0, broke = 0, used = 0;
+            for (int n = 1; n <= levels.Length; n++)
+            {
+                var g = levels[n - 1];
+                foreach (Item item in Enum.GetValues(typeof(Item))) p.GiftItem(item, n);
+                // Quem gasta: a cada 10 fases perde algumas vezes, usa um item que tenha e compra uma vaga e um desfazer.
+                if (spend && n >= 10 && LevelGenerator.IsHard(n))
+                {
+                    var have = Enum.GetValues(typeof(Item)).Cast<Item>().Where(i => p.Items(i) > 0).ToArray();
+                    if (have.Length > 0) { p.AddItem(have[n / 10 % have.Length], -1); used++; }
+                    foreach (int price in new[] { Progress.ExtraSlotPrice, Progress.UndoPrice }) if (p.Spend(price)) spent += price; else broke++;
+                }
+                bool wasFull = p.Stock >= p.StockCap;
+                int left = p.StockLeft;
+                p.Win(n, g.Stars, g.QueueLength, g.ComboCoins, new Match { BestCombo = g.BestCombo, Honks = g.HonkNoise, BigCars = g.Level.Cars.Count(c => c.Capacity >= 6) });
+                if (wasFull && p.Built(Progress.Campfire)) { full++; if (full % RefugeConfig.StockEvery == 0) lost++; }
+                now += 86400 / 8;
+                if (every > 0 && n % every == 0)
+                {
+                    bool was = p.TripOut;
+                    Visit(p, pick);
+                    if (!was && p.TripOut || was && p.TripOut && p.TripLeft > 0) trips++;
+                    p.SeeStory(); p.WinStory(); p.SeeStory();
+                    foreach (Special s in Enum.GetValues(typeof(Special))) if (s != Special.Ambulance && p.MissionOpen(s) && !p.MissionWon(s)) { p.WinMission(s); p.See(p.NextScene); }
+                    foreach (var r in Regions.All) if (r.Projects != null && (p.Working(r) == null || p.ProjectDone(p.Working(r)))) foreach (var j in r.Projects) if (!p.ProjectDone(j) && p.Work(r, j)) break;
+                    p.StepProjects();
+                }
+                if (Array.IndexOf(marks, n) < 0) continue;
+                int items = Enum.GetValues(typeof(Item)).Cast<Item>().Sum(p.Items), won = Enum.GetValues(typeof(Special)).Cast<Special>().Count(p.MissionWon), jobs = Regions.All.Where(r => r.Projects != null).Sum(r => r.Projects.Count(p.ProjectDone));
+                csv.Add(string.Join(";", name, n, p.Coins, items, p.Food, lost, full, trips, p.BuiltCount, Regions.Marks.Count(p.Reached), won, jobs, spent, broke, used));
+            }
+        }
+        File.WriteAllLines(path, csv);
+        foreach (var row in csv) Console.WriteLine(row);
+
+        // Quantas fases seguidas passam sem nenhuma novidade na cidade.
+        int gap = 0, worst = 0, at = 0, people = 0; var gaps = new List<string>();
+        for (int n = 1; n <= levels.Length; n++)
+        {
+            int before = people;
+            people += levels[n - 1].QueueLength;
+            bool news = Progress.Buildings.Any(b => before < b && people >= b) || Regions.Marks.Any(m => m.Level == n) || Regions.NewsAt(n, out _, out _)
+                || Regions.Marks.Any(m => Progress.WorkStage(m, n) != Progress.WorkStage(m, n - 1)) || Regions.All.Any(r => r.From == n);
+            gap = news ? 0 : gap + 1;
+            if (gap > worst) { worst = gap; at = n; }
+            if (Array.IndexOf(marks, n) >= 0) { gaps.Add($"até {n}: {worst} (na fase {at})"); worst = gap; at = n; }
+        }
+        Console.WriteLine("Maior intervalo sem novidade, por trecho: " + string.Join("; ", gaps));
+    }
+
     static string Pick(string row) { var c = row.Split(';'); return c[5] + " moedas, " + c[6] + " itens"; }
 
     public static void Save(string path)

@@ -11,7 +11,19 @@ using FugaLotada.Core;
 //      dotnet run -c Release --project ferramentas -- refugio           (com e sem visitas ao refúgio; missões especiais)
 //      dotnet run -c Release --project ferramentas -- testar            (compara mudanças nas fases 10, 20, 30, 34 e 40)
 if (args.Contains("ajustar")) Calibrate();
+else if (args.Contains("criticas")) Dificuldade.SaveCritical(args.First(a => a.EndsWith(".csv")));
+else if (args.Contains("decisoes")) Dificuldade.Decisions(int.Parse(args.Last()));
+else if (args.Contains("alternativas")) Dificuldade.Alternatives(int.Parse(args.Last()));
+else if (args.Contains("candidatas")) Dificuldade.Candidates(args.Where(a => a.Contains(':')));
+else if (args.Contains("revisar")) Dificuldade.Review();
+else if (args.Contains("dicas")) Dificuldade.Guides();
+else if (args.Contains("trocar")) Dificuldade.Swap(args.Where(a => a.Contains(':')));
+else if (args.Contains("carros")) Regioes.SaveCars();
+else if (args.Contains("missoes")) { if (args.Length > 2) Regioes.Missions(args[^2], int.Parse(args[^1])); else Regioes.Missions(); }
+else if (args.Contains("acontecimentos")) Regioes.Events();
+else if (args.Contains("varredura")) Dificuldade.Sweep(args.First(a => a.EndsWith(".csv")));
 else if (args.Contains("medir")) MeasureAll(args.Last());
+else if (args.Contains("campanha")) Economia.Long(args.Last());
 else if (args.Contains("refugio")) Economia.Compare();
 else if (args.Contains("economia")) Economia.Save(args.Last());
 else if (args.Contains("testar")) Experiments();
@@ -57,10 +69,11 @@ static void Calibrate()
     }).ToArray();
 
     var rows = chosen.Chunk(5).Select(row => "            " + string.Join("  ", row.Select(t => $"{t.Ease},{t.ExtraMargin},{t.Seed},")));
+    // Atenção: recalibrar tudo troca tabuleiros já publicados e perde a lista Old. Para mexer em poucas fases, use "trocar".
     File.WriteAllText("unity/Assets/_Game/Scripts/Core/TuningTable.cs",
         "namespace FugaLotada.Core\n{\n    public static partial class Tuning\n    {\n" +
         "        // facilidade, folga extra, semente (5 fases por linha)\n        static readonly int[] Table =\n        {\n" +
-        string.Join("\n", rows) + "\n        };\n    }\n}\n");
+        string.Join("\n", rows) + "\n        };\n        static readonly int[] Old = { };\n    }\n}\n");
     Console.WriteLine("Tabela gravada. Rode de novo sem argumentos para medir.");
 }
 

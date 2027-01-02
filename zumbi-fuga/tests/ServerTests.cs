@@ -510,6 +510,14 @@ public sealed partial class ServerTests : IDisposable
         var a = Player(); var b = Player();
         var game = Win(LevelGenerator.Generate(9));
         Fails(409, "board", x => a.Client.Challenge("1", new Board(10), game, x));
+        // Uma fase que mudou: a partida jogada no tabuleiro antigo vale, e quem responde joga o mesmo.
+        Assert.True(Tuning.TryOld(60, out var was));
+        var before = LevelGenerator.Generate(60, was);
+        string legacy = Good(x => a.Client.Challenge("antigo", new Board(60), Win(before), x)).Data["code"].Text;
+        var kept = Good(x => a.Client.ChallengeOf(legacy, x)).Data;
+        Assert.Equal(Boards.Print(before), kept["print"].Text);
+        Submit(b, () => b.Client.SubmitChallenge(legacy, Win(new Board(60).Build(kept["print"].Text))));
+        Assert.Equal(2, Good(x => a.Client.ChallengeOf(legacy, x)).Data["results"].Items.Count);
         Fails(400, "board", x => a.Client.Challenge("2", new Board(9, 777), game, x));
         Assert.True(Challenge(a, Boards.Weekly(Week, 2))["code"].Text.Length == OnlineClient.CodeLength);
         var duel = Challenge(a, new Board(9));

@@ -9,7 +9,10 @@ namespace FugaLotada.Core
     {
         Ambulance, Max, Escort, Radio, Training,
         CallHospital, CallRoad, CallNight,                                    // pedidos que se alternam no rádio
-        TrainNando, TrainHelena, TrainJoao, TrainMarcos, TrainSofia, TrainMax // na ordem de Resident
+        TrainNando, TrainHelena, TrainJoao, TrainMarcos, TrainSofia, TrainMax, // na ordem de Resident
+        // missões das regiões, na ordem em que apareceram; cada uma pertence a um marco em Regions
+        Families, Convoy, RouteHill, RouteRiver, Corridor, DrillKeys, DrillSpots, DrillAlarm, LastPass,
+        Noise1, Noise2, Noise3, Space1, Space2, Space3, Sight1, Sight2, Sight3, Thunder, Silence, Sim1, Sim2, Sim3, Night, Joint, Rail
     }
     /// <summary>O que uma entrega da reserva pode virar: moedas da Fogueira, sinalizador do Poço ou o kit da Enfermaria.</summary>
     public enum Supply { Coins, Flare, Kit }
@@ -79,14 +82,17 @@ namespace FugaLotada.Core
 
         public bool ShieldReady => store.Get("cityShield", 0) == 1;
         /// <summary>Fases novas que faltam para a próxima proteção.</summary>
-        public int ShieldLeft => RefugeConfig.ShieldEvery - store.Get("cityShieldSteps", 0);
+        public int ShieldLeft => Math.Max(1, ShieldEvery - store.Get("cityShieldSteps", 0));
+        public int ShieldEvery => Has(Perk.Shield) ? RefugeConfig.ShieldEverySafe : RefugeConfig.ShieldEvery;
         public bool CanTakeShield => ShieldReady && Knows(Item.Barricade);
 
         public int Stock => store.Get("cityStock", 0);
+        public int StockCap => RefugeConfig.StockCap + (Has(Perk.Storage) ? 1 : 0);
         public int StockLeft => RefugeConfig.StockEvery - store.Get("cityStockSteps", 0);
 
         public int Food => store.Get("cityFood", 0);
-        public int FoodCap => (Met(Resident.Joao) ? RefugeConfig.FoodCapJoao : RefugeConfig.FoodCap) + RefugeConfig.GardenRoom * UpgradeLevel(Upgrade.Garden);
+        public int FoodCap => (Met(Resident.Joao) ? RefugeConfig.FoodCapJoao : RefugeConfig.FoodCap) + RefugeConfig.GardenRoom * UpgradeLevel(Upgrade.Garden)
+            + (Has(Perk.Pantry) ? RefugeConfig.PantryRoom : 0);
 
         /// <summary>O kit é o item conhecido de que o jogador tem menos.</summary>
         public int KitItem
@@ -157,7 +163,7 @@ namespace FugaLotada.Core
 
         void StepStock()
         {
-            if (!Built(Campfire) || Stock >= RefugeConfig.StockCap) return;
+            if (!Built(Campfire) || Stock >= StockCap) return;
             int steps = store.Get("cityStockSteps", 0) + 1;
             if (steps >= RefugeConfig.StockEvery) { steps = 0; store.Set("cityStock", Stock + 1); store.Set("cityTurn", 0); }
             store.Set("cityStockSteps", steps);
@@ -176,7 +182,7 @@ namespace FugaLotada.Core
             {
                 int steps = store.Get("cityShieldSteps", 0) + 1;
                 store.Set("cityShieldSteps", steps);
-                if (steps >= RefugeConfig.ShieldEvery) store.Set("cityShield", 1);
+                if (steps >= ShieldEvery) store.Set("cityShield", 1);
             }
             if (builtBefore > Campfire) StepStock();
             if (builtBefore > Garden) StepFood();
@@ -205,11 +211,13 @@ namespace FugaLotada.Core
 
         // ---------------------------------------------------------------- missões
 
-        public bool MissionOpen(Special s) => s == Special.Ambulance ? StoryReady && Story > 0
+        public int CallFood => RefugeConfig.CallFood + (Has(Perk.Calls) ? 1 : 0);
+
+        public bool MissionOpen(Special s) => IsDistrict(s) ? Reached(Regions.Of(s)) : s == Special.Ambulance ? StoryReady && Story > 0
             : IsCall(s) ? CallsOpen && s == CallNow
             : IsTraining(s) ? Built(School) && MissionWon(Special.Training) && Met((Resident)(s - Special.TrainNando))
             : Built(MissionPlace[(int)s]);
-        public bool MissionWon(Special s) => s == Special.Ambulance ? Story >= 2 : Bit("cityWon", (int)s);
+        public bool MissionWon(Special s) => IsDistrict(s) ? Bit("xWon", s - Special.Families) : s == Special.Ambulance ? Story >= 2 : Bit("cityWon", (int)s);
 
         /// <summary>
         /// Missão vencida. O prêmio sai uma vez só. Cada missão diferente também conta como um passo da reserva e da horta,
@@ -220,14 +228,25 @@ namespace FugaLotada.Core
             PrepareRefuge();
             var haul = new Haul();
             if (!MissionOpen(s)) return haul;
+            if (IsDistrict(s))
+            {
+                // Um prêmio só, na primeira vez. Repetir é livre e não alimenta a reserva.
+                if (MissionWon(s)) return haul;
+                Mark("xWon", s - Special.Families);
+                var (gift, extra) = RefugeConfig.Prizes[(int)s];
+                store.Set("coins", Coins + gift);
+                haul.Coins = gift;
+                if (extra >= 0) { AddItem((Item)extra, 1); haul.Add(extra); }
+                return haul;
+            }
             if (IsCall(s))
             {
                 // Cada pedido atendido paga o combinado e passa a vez: repetir o mesmo tabuleiro não paga de novo.
                 Mark("cityWon", (int)s);
                 NextCall();
                 store.Set("callDone", CallsAnswered + 1);
-                store.Set("cityFood", Food + RefugeConfig.CallFood);
-                haul.Food = RefugeConfig.CallFood;
+                store.Set("cityFood", Food + CallFood);
+                haul.Food = CallFood;
             }
             else if (!MissionWon(s))
             {
@@ -237,7 +256,7 @@ namespace FugaLotada.Core
                 haul.Coins = coins;
                 if (item >= 0) { AddItem((Item)item, 1); haul.Add(item); }
             }
-            if (!Bit("cityTurn", (int)s) && Stock < RefugeConfig.StockCap)
+            if (!Bit("cityTurn", (int)s) && Stock < StockCap)
             {
                 Mark("cityTurn", (int)s);
                 int food = Food;
